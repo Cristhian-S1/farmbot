@@ -107,10 +107,29 @@ def prf(m):
     return r
 
 
+class Vista:
+    """Vista mínima de un subconjunto de imágenes para reutilizar mapa() y confusion()."""
+
+    def __init__(self, items):
+        self.items = items
+
+
+def por_fuente(conjunto, preds, umbral=0.5):
+    """Métricas separadas por fuente (mobile/drone): el dominio cambia mucho entre ambas."""
+    salida = {}
+    for fuente in sorted({it["fuente"] for it in conjunto.items}):
+        idx = [i for i, it in enumerate(conjunto.items) if it["fuente"] == fuente]
+        vista = Vista([conjunto.items[i] for i in idx])
+        propias = [preds[i] for i in idx]
+        salida[fuente] = {"imagenes": len(idx), **mapa(vista, propias), "por_clase": prf(confusion(vista, propias, umbral))}
+    return salida
+
+
 def evaluar(modelo, conjunto, dispositivo, umbral=0.5):
     preds, tiempos = predecir(modelo, conjunto, dispositivo)
     m = confusion(conjunto, preds, umbral)
     return {"imagenes": len(conjunto), "umbral": umbral, **mapa(conjunto, preds), "por_clase": prf(m),
+            "por_fuente": por_fuente(conjunto, preds, umbral),
             "confusion": {"filas_real_columnas_predicho": CLASES + ["fondo"], "matriz": m.tolist()},
             "latencia_ms": {"media": round(float(np.mean(tiempos)), 1), "p95": round(float(np.percentile(tiempos, 95)), 1),
                             "dispositivo": str(dispositivo)}}

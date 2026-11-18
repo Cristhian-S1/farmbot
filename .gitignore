@@ -30,3 +30,6 @@ datos/
 *.onnx.json
 *.pt
 *.pth
+# Excepción: el modelo de frutos entregado sí se versiona en ml/modelos/ (73 MB)
+!ml/modelos/sabueso.onnx
+!ml/modelos/sabueso.onnx.json
