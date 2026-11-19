@@ -10,7 +10,7 @@ Pipeline en PyTorch para el detector de frutos de tomate de Sabueso. Corre en un
 | Entrenamiento real de frutos | **Hecho**: modelo final a 1280 px y 80 épocas en una RTX 5070 Laptop. mAP@.5 **0,724 en val** y **0,731 en test**. Detalles y comparación de experimentos en [Resultados del entrenamiento real](#resultados-del-entrenamiento-real-frutos) |
 | Clases | Solo `tomate_verde` y `tomate_maduro` |
 | Maleza, hojas, flor, plaga | Maleza: dataset GROUNDBASED_WEED **verificado (ODbL 1.0)** y `preparar_maleza.py` listo y probado con datos sintéticos, pero la **descarga está bloqueada** por el muro anti-bots de DIGITAL.CSIC (ver [Brechas](#brechas-de-datos)) |
-| Latencia en el dock | **No medida**. En esta PC (CPU) ONNX tarda 212 ms por imagen de 720×1280; en la GPU de esta PC, 25,2 ms de media |
+| Latencia en el dock | Medida el 2026-11-19 con onnxruntime 1.18.1 en CPU (Jetson Orin, JetPack 5.1.1): **0,46 s** de mediana por cuadro de la cámara (1280×720) y 0,81 s con una imagen de test de 31 tomates; el modelo carga en 0,7 s. No se probó la GPU de la Jetson. En esta PC (CPU), 212 ms por imagen de 720×1280 |
 
 ## Formulación y modelo
 
@@ -88,7 +88,7 @@ SABUESO_MIN=853 SABUESO_MAX=1280 python ml/exportar.py --pesos datos/ml/mejor.pt
 
 `SABUESO_MIN` y `SABUESO_MAX` tienen que ser los mismos al preparar, entrenar, evaluar y exportar: definen a qué tamaño se reescala la entrada. Dentro del `.onnx` ya quedan fijos, así que el dock no necesita esas variables.
 
-Después copia `sabueso.onnx` y `sabueso.onnx.json` al dock en `~/Workspace/farmbot/datos/modelo/`.
+Para entregarlo, copia `sabueso.onnx` y `sabueso.onnx.json` a `ml/modelos/`: `scripts/subir_al_robot.sh` los lleva al dock (`~/Workspace/farmbot/datos/modelo/`).
 
 Prueba de humo (CPU, ~1 minuto): añade `--maximo 12 --epocas 2 --batch 2 --salida datos/ml_humo` al paso 3.
 
@@ -219,12 +219,12 @@ Latencia, medida en un AMD Ryzen 7 7730U (CPU, sin GPU), por imagen de 540×960:
 - Los datos vienen de un solo invernadero, con teléfono y dron. Con el Go2 la altura, el ángulo y la luz serán distintos y la precisión puede bajar mucho.
 - Hay desbalance: tras agrupar, train tiene 8.475 cajas `tomate_verde` y 1.543 `tomate_maduro` (val 1.671 y 262; test 1.996 y 204). Con solo 204 maduros en test, el AP de esa clase será ruidoso. La proporción de dron en test (35 de 95 imágenes) es mayor que en train (92 de 477): conviene reportar también las métricas por fuente.
 - Las clases se evalúan por la agrupación de etapas; las etapas intermedias (Turning, Pink) son ambiguas incluso para una persona.
-- La compatibilidad de `onnxruntime` con Python 3.8 en la Jetson y el rendimiento allí no están verificados. Si no hay wheel disponible, alternativas: ejecutar el modelo en un equipo conectado, o exportar con un opset menor.
+- En el dock corre onnxruntime 1.18.1 solo en CPU (lo instala `scripts/preparar_dock.sh`), a unos 2 cuadros por segundo. Si hace falta más velocidad: onnxruntime-gpu para JetPack 5 o el modelo de 960 px.
 - El registro puede repetir el mismo fruto en cuadros seguidos (pendiente ya anotado en `src/recorrido`).
 
 ## Siguientes pasos
 
 1. Reducir el desajuste de dominio: capturar y etiquetar un recorrido con el Go2 y reentrenar.
-2. Medir la latencia en el dock y decidir entre ONNX en el dock y un equipo externo.
+2. Decidir si 0,46 s por cuadro en la CPU del dock alcanza para el recorrido o si se prueba la GPU de la Jetson.
 3. Resolver la licencia de un dataset de maleza en tomate, o capturar y etiquetar un recorrido con el Go2 (esto también cubre el desajuste de dominio).
 4. Con datos propios, reentrenar con las clases ampliadas y reservar recorridos completos para val y test.

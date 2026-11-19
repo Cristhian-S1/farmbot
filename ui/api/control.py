@@ -103,6 +103,20 @@ class ControlRecorrido:
             return []
 
 
-def python_robot():
-    """Python con OpenCV y GStreamer. En el dock es el del sistema, no el del entorno de Flask."""
-    return os.environ.get("SABUESO_PYTHON_ROBOT", "python3" if sys.platform != "win32" else sys.executable)
+def python_robot(src_dir=None):
+    """Python con el que se lanza el recorrido.
+
+    Orden: `SABUESO_PYTHON_ROBOT`; si no, el `.venv` del repositorio (junto a `src/`), que en
+    el dock ve el OpenCV con GStreamer del sistema y además tiene onnxruntime
+    (`scripts/preparar_dock.sh`); si no existe, `python3` del sistema.
+    """
+    elegido = os.environ.get("SABUESO_PYTHON_ROBOT")
+    if elegido:
+        return elegido
+    if src_dir:
+        bin_dir = "Scripts" if sys.platform == "win32" else "bin"
+        exe = "python.exe" if sys.platform == "win32" else "python"
+        venv = os.path.join(os.path.abspath(src_dir), "..", ".venv", bin_dir, exe)
+        if os.path.isfile(venv):
+            return os.path.normpath(venv)
+    return "python3" if sys.platform != "win32" else sys.executable

@@ -68,7 +68,7 @@ La sección "Recorrido" muestra la transmisión del robot (`python3 -m transmisi
 VITE_CAMARA_URL=http://192.168.123.18:8080 npm run dev
 ```
 
-"Iniciar recorrido" lanza `python3 -m recorrido` en `src/` del mismo equipo que corre la API. Fuera del robot el proceso termina enseguida porque no hay cámara, y el recorrido queda como incompleto.
+"Iniciar recorrido" lanza `python -m recorrido` en `src/` del mismo equipo que corre la API (ver `SABUESO_PYTHON_ROBOT`). Fuera del robot el proceso termina enseguida porque no hay cámara, y el recorrido queda como incompleto.
 
 ## Producción local
 
@@ -82,11 +82,12 @@ La API sirve la web compilada (`web/dist`) en `http://<equipo>:5000`.
 En el robot, `scripts/subir_al_robot.sh` compila la web y copia `api/` y `web/dist/` a `~/Workspace/farmbot/ui`, sin tocar `ui/datos`. Ahí se ejecuta con el entorno que tiene Flask:
 
 ```bash
-cd ~/Workspace/farmbot/ui/api
-../../.venv/bin/python app.py
+scripts/iniciar_en_robot.sh            # desde la PC; también: detener, estado
 ```
 
-El recorrido se lanza con el `python3` del sistema, que tiene OpenCV con GStreamer.
+que equivale a ejecutar en el dock `../../.venv/bin/python app.py` desde `~/Workspace/farmbot/ui/api` (y la transmisión). El `.venv` lo prepara `scripts/preparar_dock.sh`.
+
+El recorrido se lanza con el `.venv` del repositorio (`../.venv` junto a `src/`) si existe; si no, con el `python3` del sistema. En el dock el `.venv` ve el OpenCV con GStreamer del sistema y además tiene onnxruntime.
 
 | Variable | Valor por defecto |
 | --- | --- |
@@ -94,7 +95,7 @@ El recorrido se lanza con el `python3` del sistema, que tiene OpenCV con GStream
 | `SABUESO_UI_HOST` | `0.0.0.0` |
 | `SABUESO_UI_PUERTO` | `5000` |
 | `SABUESO_SRC` | `src/` del repositorio |
-| `SABUESO_PYTHON_ROBOT` | `python3` |
+| `SABUESO_PYTHON_ROBOT` | `.venv/bin/python` del repositorio, o `python3` si no existe |
 | `SABUESO_ESTRUCTURA` | `api/estructura.json` |
 
 ## API

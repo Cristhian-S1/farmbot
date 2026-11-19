@@ -17,7 +17,7 @@ Flujo: `camara` → `deteccion` → `registro` → HTTP `POST /api/capturas` →
 
 ## Requisitos en el dock
 
-Python 3.8 y OpenCV con GStreamer, ya instalados en la imagen del dock. Para detectar hace falta además `onnxruntime` (y NumPy) y el modelo `sabueso.onnx` con su `sabueso.onnx.json` en `~/Workspace/farmbot/datos/modelo/` (o la ruta de `SABUESO_MODELO`). El modelo entregado está versionado en `ml/modelos/` y `scripts/subir_al_robot.sh` lo copia ahí. Sin modelo, el recorrido arranca pero avisa por stderr y no registra nada; si `SABUESO_MODELO` apunta a un archivo que no existe, falla al iniciar. `SABUESO_UMBRAL` (por defecto 0.5) fija el puntaje mínimo. La compatibilidad de `onnxruntime` con Python 3.8 en la Jetson **no está verificada**; ver `ml/README.md`.
+Python 3.8 y OpenCV con GStreamer, ya instalados en la imagen del dock. Para detectar hacen falta además `onnxruntime` y NumPy reciente, que `scripts/preparar_dock.sh` instala en `~/Workspace/farmbot/.venv` (el `python3` del sistema no los tiene), y el modelo `sabueso.onnx` con su `sabueso.onnx.json` en `~/Workspace/farmbot/datos/modelo/` (o la ruta de `SABUESO_MODELO`). El modelo entregado está versionado en `ml/modelos/` y `scripts/subir_al_robot.sh` lo copia ahí. Sin modelo, el recorrido arranca pero avisa por stderr y no registra nada; si `SABUESO_MODELO` apunta a un archivo que no existe, falla al iniciar. `SABUESO_UMBRAL` (por defecto 0.5) fija el puntaje mínimo. Latencia medida en el dock: 0,46 s por cuadro en CPU; ver `ml/README.md`.
 
 ## Subir el código al robot
 
@@ -35,7 +35,7 @@ Desde la web: sección "Recorrido", elegir hilera y zona y "Iniciar recorrido". 
 
 ```bash
 cd ~/Workspace/farmbot/src
-SABUESO_UI_URL=http://<equipo-de-ui>:5000 python3 -m recorrido --hilera 1
+SABUESO_UI_URL=http://<equipo-de-ui>:5000 ../.venv/bin/python -m recorrido --hilera 1
 ```
 
 Cada captura es una foto (sin cajas dibujadas) con todas sus detecciones. Si no hay detecciones, igual se envía una captura cada `CAPTURA_ZONA_S` segundos para marcar la zona como observada. `Ctrl+C` o "Detener recorrido" lo terminan y se avisa a la web. Las capturas que no se pudieron enviar quedan en `~/Workspace/farmbot/datos/pendientes/` y se reenvían en el siguiente envío.
@@ -46,8 +46,10 @@ En el dock, en otra terminal (puede correr junto a un recorrido):
 
 ```bash
 cd ~/Workspace/farmbot/src
-python3 -m transmision
+../.venv/bin/python -m transmision
 ```
+
+`scripts/iniciar_en_robot.sh` la inicia junto con la web.
 
 La web del cliente la muestra en la sección "Recorrido". También se puede abrir directamente:
 
@@ -59,7 +61,7 @@ La web del cliente la muestra en la sección "Recorrido". También se puede abri
 
 ## Pendiente
 
-- Modelo de detección: ya hay un modelo entrenado (`ml/modelos/`, mAP@.5 0,731 en test), pero falta medirlo en el dock (latencia y `onnxruntime` con Python 3.8). Solo detecta `tomate_verde` y `tomate_maduro`; maleza queda pendiente de datos.
+- Modelo de detección: entrenado (`ml/modelos/`, mAP@.5 0,731 en test) y funcionando en el dock a 0,46 s por cuadro; falta medir su precisión con imágenes del Go2. Solo detecta `tomate_verde` y `tomate_maduro`; maleza queda pendiente de datos.
 - Movimiento del robot por las hileras, solo a través de un módulo de seguridad.
 - Hilera y zona según la posición del robot.
 - Evitar registrar varias veces el mismo hallazgo en cuadros seguidos.
