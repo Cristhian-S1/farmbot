@@ -17,7 +17,7 @@ Flujo: `camara` → `deteccion` → `registro` → HTTP `POST /api/capturas` →
 
 ## Requisitos en el dock
 
-Python 3.8 y OpenCV con GStreamer, ya instalados en la imagen del dock. Para detectar hace falta además `onnxruntime` (y NumPy) y el modelo exportado con `ml/exportar.py`: `sabueso.onnx` y `sabueso.onnx.json` en `~/Workspace/farmbot/datos/modelo/` (o la ruta de `SABUESO_MODELO`). Sin modelo, el recorrido arranca pero avisa por stderr y no registra nada; si `SABUESO_MODELO` apunta a un archivo que no existe, falla al iniciar. `SABUESO_UMBRAL` (por defecto 0.5) fija el puntaje mínimo. La compatibilidad de `onnxruntime` con Python 3.8 en la Jetson **no está verificada**; ver `ml/README.md`.
+Python 3.8 y OpenCV con GStreamer, ya instalados en la imagen del dock. Para detectar hace falta además `onnxruntime` (y NumPy) y el modelo `sabueso.onnx` con su `sabueso.onnx.json` en `~/Workspace/farmbot/datos/modelo/` (o la ruta de `SABUESO_MODELO`). El modelo entregado está versionado en `ml/modelos/` y `scripts/subir_al_robot.sh` lo copia ahí. Sin modelo, el recorrido arranca pero avisa por stderr y no registra nada; si `SABUESO_MODELO` apunta a un archivo que no existe, falla al iniciar. `SABUESO_UMBRAL` (por defecto 0.5) fija el puntaje mínimo. La compatibilidad de `onnxruntime` con Python 3.8 en la Jetson **no está verificada**; ver `ml/README.md`.
 
 ## Subir el código al robot
 
@@ -27,7 +27,7 @@ El repositorio se clona y actualiza en la PC; en el dock no se guardan credencia
 scripts/subir_al_robot.sh
 ```
 
-Copia `src/` y la web del cliente (`ui/api` y `ui/web/dist`, que compila antes con `npm`) a `~/Workspace/farmbot` del dock. No toca `.venv` ni los datos del dock.
+Copia `src/` y la web del cliente (`ui/api` y `ui/web/dist`, que compila antes con `npm`) a `~/Workspace/farmbot` del dock, y el modelo de `ml/modelos/` a `datos/modelo/`. No toca `.venv` ni el resto de los datos del dock.
 
 ## Iniciar un recorrido
 
@@ -59,7 +59,7 @@ La web del cliente la muestra en la sección "Recorrido". También se puede abri
 
 ## Pendiente
 
-- Modelo de detección: el pipeline existe (`ml/`), pero aún no hay un modelo entrenado en serio ni medido en el dock; sin `sabueso.onnx` solo llegan las capturas periódicas sin hallazgos. Solo detecta `tomate_verde` y `tomate_maduro`; maleza queda pendiente de datos.
+- Modelo de detección: ya hay un modelo entrenado (`ml/modelos/`, mAP@.5 0,731 en test), pero falta medirlo en el dock (latencia y `onnxruntime` con Python 3.8). Solo detecta `tomate_verde` y `tomate_maduro`; maleza queda pendiente de datos.
 - Movimiento del robot por las hileras, solo a través de un módulo de seguridad.
 - Hilera y zona según la posición del robot.
 - Evitar registrar varias veces el mismo hallazgo en cuadros seguidos.
