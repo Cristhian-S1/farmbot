@@ -53,10 +53,13 @@ if [ ! -f "$BASE/datos/modelo/sabueso.onnx" ]; then
 fi
 
 detener
-cd "$BASE/ui/api" && setsid nohup "$PY" app.py >"$BASE/ui_api.log" 2>&1 </dev/null &
-cd "$BASE/src" && setsid nohup "$PY" -m transmision >"$BASE/transmision.log" 2>&1 </dev/null &
+# La redirección va sobre todo el grupo: si el subshell en segundo plano conservara la
+# salida de SSH, la sesión no terminaría nunca.
+(cd "$BASE/ui/api" && exec setsid nohup "$PY" app.py) >"$BASE/ui_api.log" 2>&1 </dev/null &
+(cd "$BASE/src" && exec setsid nohup "$PY" -m transmision) >"$BASE/transmision.log" 2>&1 </dev/null &
 sleep 5
 estado
-IP=$(hostname -I | tr ' ' '\n' | grep '^192\.168\.123\.' | head -1)
-echo "web: http://${IP:-<ip del robot>}:5000   (registros en ~/Workspace/farmbot/ui_api.log)"
 DOCK
+if [ "$ACCION" != detener ]; then
+  echo "web: http://${DESTINO#*@}:5000   (registros en el dock: ~/Workspace/farmbot/ui_api.log)"
+fi

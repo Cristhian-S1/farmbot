@@ -40,7 +40,7 @@ Requisitos en la PC: Git, Node 20 o superior con npm, Python 3 con pip (solo par
    ```
    Los recorridos se inician desde la web, sección "Recorrido". El software no mueve el robot: se mueve con su control.
 
-Cada script pide la contraseña del dock por SSH. Para entrenar o reexportar el modelo en la PC, ver [`ml/README.md`](ml/README.md) (Python 3.10 o superior, `pip install -r ml/requirements.txt`).
+Cada script pide la contraseña del dock por SSH. Si el robot está conectado por otra red (por ejemplo, el Wi-Fi del laboratorio), los tres scripts aceptan su dirección como primer argumento, `scripts/subir_al_robot.sh unitree@<ip>`, y la web queda en `http://<ip>:5000`. Para entrenar o reexportar el modelo en la PC, ver [`ml/README.md`](ml/README.md) (Python 3.10 o superior, `pip install -r ml/requirements.txt`).
 
 ## Red y VM
 
