@@ -112,6 +112,66 @@ class PruebasMapa(BaseApi):
                          [("R2", "sin_datos"), ("R1", "revisar_maleza")])
         self.assertEqual(self.cliente.get("/api/zonas/999").status_code, 404)
 
+    def test_un_fruto_seguido_cuenta_una_vez(self):
+        # El mismo tomate (#7) en tres capturas del recorrido y otro sin seguimiento.
+        for i in range(3):
+            c = captura(str(i), 1, 1, ["tomate_maduro"])
+            c["detecciones"][0]["seguimiento"] = 7
+            self.cliente.post("/api/capturas", json=c)
+        self.cliente.post("/api/capturas", json=captura("x", 1, 1, ["tomate_verde"]))
+        mapa = self.cliente.get("/api/mapa").get_json()
+        self.assertEqual((self.zona(mapa, 1, 1)["maduros"], self.zona(mapa, 1, 1)["verdes"]), (1, 1))
+        self.assertEqual((mapa["maduros"], mapa["verdes"], mapa["capturas"]), (1, 1, 4))
+        r1 = self.cliente.get("/api/recorridos").get_json()[0]
+        self.assertEqual((r1["maduros"], r1["verdes"]), (1, 1))
+        capturas = self.cliente.get("/api/capturas").get_json()
+        self.assertIn(7, [d["seguimiento"] for c in capturas for d in c["detecciones"]])
+
+    def test_el_dia_junta_sus_recorridos(self):
+        def fruto(id_, recorrido, hilera, zona, numero, fecha, clases=("tomate_verde",)):
+            c = captura(id_, hilera, zona, clases, recorrido=recorrido, fecha=fecha)
+            for d in c["detecciones"]:
+                d["seguimiento"] = numero
+            self.cliente.post("/api/capturas", json=c)
+
+        # Dos recorridos el 4 con el mismo número de seguimiento (cada uno cuenta su fruto) y uno el 5.
+        fruto("a", "R1", 1, 1, 1, "2026-11-04T09:00:00")
+        fruto("b", "R2", 1, 2, 1, "2026-11-04T15:00:00", ("tomate_verde", "maleza"))
+        fruto("c", "R3", 2, 1, 1, "2026-11-05T09:00:00")
+        mapa = self.cliente.get("/api/mapa?dia=2026-11-04").get_json()
+        self.assertEqual(sorted(mapa["recorridos"]), ["R1", "R2"])
+        self.assertIsNone(mapa["recorrido"])
+        self.assertEqual(mapa["verdes"], 2)
+        self.assertEqual(self.zona(mapa, 1, 1)["estado"], "sin_alertas")
+        self.assertEqual(self.zona(mapa, 1, 2)["estado"], "revisar_maleza")
+        self.assertEqual(self.zona(mapa, 2, 1)["estado"], "sin_datos")
+
+        ultimo = self.cliente.get("/api/mapa?dia=ultimo").get_json()
+        self.assertEqual((ultimo["dia"], ultimo["recorridos"]), ("2026-11-05", ["R3"]))
+        capturas = self.cliente.get("/api/capturas?dia=2026-11-04").get_json()
+        self.assertEqual(sorted(c["id"] for c in capturas), ["a", "b"])
+
+        zona_id = self.zona(mapa, 1, 2)["id"]
+        ficha = self.cliente.get("/api/zonas/%d?dia=2026-11-04" % zona_id).get_json()
+        self.assertEqual((ficha["estado"], ficha["dia"], len(ficha["recorridos"])), ("revisar_maleza", "2026-11-04", 2))
+        self.assertEqual(ficha["recorrido"]["id"], "R2")
+
+        dias = self.cliente.get("/api/dias").get_json()
+        self.assertEqual([(d["dia"], d["recorridos"], d["verdes"], d["zonas_maleza"]) for d in dias],
+                         [("2026-11-05", 1, 1, 0), ("2026-11-04", 2, 2, 1)])
+        self.assertEqual(self.cliente.get("/api/mapa?dia=ayer").status_code, 400)
+
+    def test_base_anterior_recibe_la_columna_de_seguimiento(self):
+        import sqlite3
+        db = sqlite3.connect(self.almacenamiento.ruta_db)
+        db.execute("ALTER TABLE detecciones DROP COLUMN seguimiento") if sqlite3.sqlite_version_info >= (3, 35) else None
+        db.commit()
+        db.close()
+        Almacenamiento(self.datos, ESTRUCTURA)
+        db = sqlite3.connect(self.almacenamiento.ruta_db)
+        self.assertIn("seguimiento", [f[1] for f in db.execute("PRAGMA table_info(detecciones)")])
+        db.close()
+
     def test_mapa_sin_recorridos(self):
         mapa = self.cliente.get("/api/mapa").get_json()
         self.assertIsNone(mapa["recorrido"])

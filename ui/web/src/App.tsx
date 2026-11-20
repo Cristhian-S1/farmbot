@@ -16,13 +16,18 @@ export default function App() {
   const [recorrido, elegirRecorrido] = useState<string | null>(null)
   const estructura = useConsulta(api.estructura, [])
   const recorridos = useConsulta(api.recorridos, [], INTERVALO_RECORRIDOS_MS)
+  const dias = useConsulta(api.dias, [], INTERVALO_RECORRIDOS_MS)
 
   const props: PropsPagina = {
     estructura: estructura.datos,
     recorridos: recorridos.datos ?? [],
+    dias: dias.datos ?? [],
     recorrido,
     elegirRecorrido,
-    recargarRecorridos: recorridos.recargar,
+    recargarRecorridos: () => {
+      recorridos.recargar()
+      dias.recargar()
+    },
   }
 
   return (

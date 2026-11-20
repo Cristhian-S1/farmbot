@@ -34,6 +34,24 @@ export interface Recorrido {
   alertas: number
   zonas_maleza: number
   zonas_follaje: number
+  /** Frutos distintos: cada número de seguimiento cuenta una vez. */
+  verdes: number
+  maduros: number
+}
+
+/** Un día con recorridos; el mapa de un día junta todos sus recorridos. */
+export interface Dia {
+  dia: string
+  recorridos: number
+  inicio: string
+  fin: string
+  en_curso: number
+  capturas: number
+  zonas: number
+  zonas_maleza: number
+  zonas_follaje: number
+  verdes: number
+  maduros: number
 }
 
 export interface ResumenZona {
@@ -55,9 +73,15 @@ export interface ZonaMapa extends ResumenZona {
 }
 
 export interface Mapa {
+  /** El recorrido mostrado, o null si se muestra un día completo. */
   recorrido: string | null
+  dia: string | null
+  recorridos: string[]
   zonas: ZonaMapa[]
+  capturas: number
   capturas_sin_zona: number
+  verdes: number
+  maduros: number
 }
 
 export interface Deteccion {
@@ -66,6 +90,8 @@ export interface Deteccion {
   grupo: GrupoClase
   confianza: number
   caja: [number, number, number, number]
+  /** Número del fruto según el rastreador del robot, dentro de su recorrido. */
+  seguimiento: number | null
 }
 
 export interface Captura {
@@ -80,13 +106,18 @@ export interface Captura {
   detecciones: Deteccion[]
 }
 
+type RecorridoFicha = Omit<Recorrido, 'capturas' | 'zonas' | 'sin_zona' | 'alertas' | 'zonas_maleza' | 'zonas_follaje' | 'verdes' | 'maduros'>
+
 export interface Ficha {
   id: number
   hilera: number
   numero: number
   estado: EstadoZona
   resumen: ResumenZona
-  recorrido: (Omit<Recorrido, 'capturas' | 'zonas' | 'sin_zona' | 'alertas' | 'zonas_maleza' | 'zonas_follaje'>) | null
+  dia: string | null
+  /** El más reciente de los recorridos mostrados. */
+  recorrido: RecorridoFicha | null
+  recorridos: RecorridoFicha[]
   capturas: Captura[]
 }
 
@@ -103,7 +134,18 @@ export interface EstadoControl {
   salida: string[]
 }
 
+export interface EstadoSeguimiento {
+  activo: boolean
+  modelo: boolean
+  analisis_fps: number
+  a_la_vista: number
+  total: number
+  conteo: Record<string, number>
+}
+
 export interface EstadoCamara {
   fps: number
   video: boolean
+  /** Ausente si la transmisión del dock es anterior al seguimiento. */
+  seguimiento?: EstadoSeguimiento
 }

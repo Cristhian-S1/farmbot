@@ -96,13 +96,17 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
 
     # Web: consulta
 
+    @app.route("/api/dias")
+    def dias():
+        return jsonify(almacenamiento.dias())
+
     @app.route("/api/mapa")
     def mapa():
-        return jsonify(almacenamiento.mapa(request.args.get("recorrido")))
+        return jsonify(almacenamiento.mapa(request.args.get("recorrido"), request.args.get("dia")))
 
     @app.route("/api/zonas/<int:zona_id>")
     def ficha(zona_id):
-        ficha = almacenamiento.ficha(zona_id, request.args.get("recorrido"))
+        ficha = almacenamiento.ficha(zona_id, request.args.get("recorrido"), request.args.get("dia"))
         if ficha is None:
             abort(404, "la zona no existe")
         return jsonify(ficha)
@@ -117,11 +121,16 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
             request.args.get("recorrido"),
             solo_con_hallazgos=request.args.get("hallazgos") == "1",
             limite=min(int(request.args.get("limite", 50)), 200),
+            dia=request.args.get("dia"),
         ))
 
     @app.route("/fotos/<nombre>")
     def foto(nombre):
         return send_from_directory(almacenamiento.fotos_dir, nombre)
+
+    @app.errorhandler(ValueError)
+    def valor_no_valido(e):
+        return jsonify(ok=False, error=str(e)), 400
 
     @app.errorhandler(400)
     @app.errorhandler(404)

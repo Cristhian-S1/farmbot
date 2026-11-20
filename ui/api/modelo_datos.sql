@@ -127,6 +127,8 @@ CREATE TABLE deteccion (
     clase VARCHAR(50) NOT NULL,
     confianza DECIMAL(4,3) NOT NULL,
     caja JSON NOT NULL,
+    -- Número que el rastreador del robot dio al fruto dentro del recorrido (NULL si no se siguió).
+    seguimiento INT NULL,
 
     CHECK (confianza BETWEEN 0 AND 1),
     INDEX deteccion_captura (captura_id),

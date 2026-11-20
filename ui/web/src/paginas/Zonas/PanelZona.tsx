@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { api } from '../../api/cliente'
-import type { Captura } from '../../api/tipos'
+import type { Captura, Ficha } from '../../api/tipos'
 import { Aviso, Vacio } from '../../componentes/Aviso'
 import FotoDetecciones from '../../componentes/FotoDetecciones'
 import Insignia from '../../componentes/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
 import { ESTADOS_RECORRIDO, ESTADOS_ZONA } from '../../utilidades/estados'
 import { formatoFecha, formatoHora, nombreZona, plural } from '../../utilidades/formato'
+import { nombreDia } from '../../utilidades/seleccion'
 import HistorialZona from './HistorialZona'
 import './PanelZona.css'
 
@@ -22,6 +23,16 @@ interface Props {
 function leyenda(c: Captura): string {
   const n = c.detecciones.length
   return `${formatoHora(c.fecha)} · ${n ? plural(n, 'detección', 'detecciones') : 'sin hallazgos'}`
+}
+
+function alcance(f: Ficha): string {
+  if (f.dia) {
+    const n = f.recorridos.length
+    return `${nombreDia(f.dia)} · ${n ? plural(n, 'recorrido') + ' juntos' : 'sin recorridos'}`
+  }
+  return f.recorrido
+    ? `Recorrido del ${formatoFecha(f.recorrido.inicio)} · ${ESTADOS_RECORRIDO[f.recorrido.estado].texto}`
+    : 'Todavía no hay recorridos'
 }
 
 /** Ficha de una zona: foto con detecciones, conteos y acceso al historial. */
@@ -55,9 +66,7 @@ export default function PanelZona({ zona, recorrido, onElegirRecorrido }: Props)
         <Insignia nivel={estado.nivel} texto={estado.texto} />
       </div>
       <p className="sb-muted" style={{ marginBottom: 'var(--space-4)' }}>
-        {f.recorrido
-          ? `Recorrido del ${formatoFecha(f.recorrido.inicio)} · ${ESTADOS_RECORRIDO[f.recorrido.estado].texto}`
-          : 'Todavía no hay recorridos'}
+        {alcance(f)}
       </p>
 
       {verHistorial ? (
@@ -80,7 +89,8 @@ export default function PanelZona({ zona, recorrido, onElegirRecorrido }: Props)
             <FotoDetecciones captura={captura} leyenda={leyenda(captura)} />
           ) : (
             <Vacio icono="imagen" titulo="Sin datos">
-              Este recorrido no registró capturas en la zona. Sin datos no significa sin problemas.
+              {f.dia ? 'Ningún recorrido del día' : 'Este recorrido no'} registró capturas en la zona. Sin datos no
+              significa sin problemas.
             </Vacio>
           )}
 
@@ -114,7 +124,8 @@ export default function PanelZona({ zona, recorrido, onElegirRecorrido }: Props)
             </div>
           </dl>
           <p className="sb-caption" style={{ marginTop: 'var(--space-2)' }}>
-            Los conteos suman las detecciones de todas las capturas; un mismo fruto puede aparecer en varias.
+            Cada fruto seguido por el robot cuenta una vez aunque aparezca en varias capturas. Si el robot pasa
+            dos veces por la misma planta (dos recorridos), sus frutos se cuentan en cada pasada.
           </p>
           {r.sin_foto > 0 && (
             <Aviso tipo="info">{plural(r.sin_foto, 'captura')} sin imagen: se conservan sus datos.</Aviso>

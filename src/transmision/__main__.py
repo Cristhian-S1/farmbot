@@ -5,10 +5,16 @@ Uso en el dock, desde src/:
 
 Puede correr junto a un recorrido: la cámara es multicast y admite varios lectores.
 
-| Ruta        | Respuesta                                 |
-| /video      | Video MJPEG                               |
-| /foto.jpg   | Último cuadro                             |
-| /estado     | {"fps": ..., "video": true/false} en JSON |
+| Ruta                          | Respuesta                                              |
+| /video                        | Video MJPEG                                            |
+| /video?seguimiento=1          | Video MJPEG con los frutos detectados y su número      |
+| /foto.jpg                     | Último cuadro                                          |
+| /estado                       | {"fps", "video", "seguimiento": {...}} en JSON          |
+| POST /seguimiento/reiniciar   | Vuelve a contar los frutos desde cero                  |
+
+El seguimiento (detector + rastreador) solo trabaja mientras alguien mira
+/video?seguimiento=1: sin espectadores no consume CPU. Al volver a mirarlo tras
+una pausa, el conteo empieza de nuevo.
 """
 import argparse
 import json
@@ -23,6 +29,8 @@ from camara import CamaraFrontal
 
 # Si no llega un cuadro nuevo en este tiempo, se informa que no hay video.
 SIN_VIDEO_S = 3.0
+# Sin espectadores del video con seguimiento durante este tiempo, el análisis se pausa.
+SIN_ESPECTADORES_S = 5.0
 
 
 class Codificador:
@@ -46,15 +54,105 @@ class Codificador:
             return self._jpeg
 
 
-def crear_manejador(camara, codificador):
+class Seguimiento:
+    """Analiza en un hilo el último cuadro con el detector y el rastreador, y dibuja encima
+    de cada cuadro del video las cajas del último análisis con el número de cada fruto."""
+
+    def __init__(self, camara, crear_detector=None):
+        self.camara = camara
+        self._crear_detector = crear_detector
+        self._detector = None
+        self._lock = threading.Lock()
+        self._rastreador = None
+        self._seguidos = []
+        self._ultimo_uso = 0.0
+        self._fps = 0.0
+        self._reiniciar = False
+        self._jpeg, self._marca = None, 0.0
+        threading.Thread(target=self._bucle, daemon=True).start()
+
+    def _nuevo_rastreador(self):
+        from seguimiento import Rastreador
+
+        return Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS)
+
+    def usar(self):
+        self._ultimo_uso = time.monotonic()
+
+    def reiniciar(self):
+        self._reiniciar = True
+
+    def activo(self):
+        return time.monotonic() - self._ultimo_uso < SIN_ESPECTADORES_S
+
+    def _bucle(self):
+        marca_analizada = 0.0
+        while True:
+            if not self.activo():
+                # Al volver a mirar se empieza de nuevo: las pistas viejas ya no sirven.
+                with self._lock:
+                    self._rastreador, self._seguidos, self._fps = None, [], 0.0
+                time.sleep(0.2)
+                continue
+            if self._detector is None:
+                if self._crear_detector:
+                    self._detector = self._crear_detector()
+                else:
+                    from deteccion import Detector
+
+                    self._detector = Detector()
+            cuadro, marca = self.camara.ultimo_cuadro()
+            if cuadro is None or marca == marca_analizada:
+                time.sleep(0.02)
+                continue
+            marca_analizada = marca
+            inicio = time.monotonic()
+            detecciones = self._detector.detectar(cuadro)
+            with self._lock:
+                if self._rastreador is None or self._reiniciar:
+                    self._rastreador, self._reiniciar = self._nuevo_rastreador(), False
+                self._seguidos = self._rastreador.actualizar(detecciones)
+                duracion = max(time.monotonic() - inicio, 1e-3)
+                self._fps = 1.0 / duracion if not self._fps else 0.8 * self._fps + 0.2 / duracion
+
+    def jpeg(self):
+        """Último cuadro con las cajas del último análisis, en JPEG."""
+        cuadro, marca = self.camara.ultimo_cuadro()
+        if cuadro is None:
+            return None
+        with self._lock:
+            if marca != self._marca:
+                dibujado = self._detector.dibujar(cuadro, self._seguidos) if self._detector else cuadro
+                ok, buf = cv2.imencode(".jpg", dibujado, [cv2.IMWRITE_JPEG_QUALITY, config.CALIDAD_JPEG])
+                if ok:
+                    self._jpeg, self._marca = buf.tobytes(), marca
+            return self._jpeg
+
+    def estado(self):
+        with self._lock:
+            r = self._rastreador
+            return {
+                "activo": self.activo(),
+                "modelo": bool(self._detector is not None and getattr(self._detector, "_sesion", None) is not None),
+                "analisis_fps": round(self._fps, 1),
+                "a_la_vista": len(self._seguidos),
+                "total": r.total if r else 0,
+                "conteo": r.conteo() if r else {},
+            }
+
+
+def crear_manejador(camara, codificador, seguimiento):
     class Manejador(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
 
         def do_GET(self):
-            ruta = self.path.split("?")[0]
+            ruta, _, consulta = self.path.partition("?")
             if ruta == "/video":
-                self._transmitir()
+                if "seguimiento=1" in consulta.split("&"):
+                    self._transmitir(seguimiento)
+                else:
+                    self._transmitir(codificador)
             elif ruta == "/foto.jpg":
                 jpg = codificador.jpeg()
                 if jpg is None:
@@ -64,12 +162,20 @@ def crear_manejador(camara, codificador):
             elif ruta == "/estado":
                 _, marca = camara.ultimo_cuadro()
                 hay_video = marca > 0 and time.time() - marca < SIN_VIDEO_S
-                cuerpo = json.dumps({"fps": round(camara.fps, 1) if hay_video else 0, "video": hay_video})
+                cuerpo = json.dumps({"fps": round(camara.fps, 1) if hay_video else 0, "video": hay_video,
+                                     "seguimiento": seguimiento.estado()})
                 self._responder(200, "application/json", cuerpo.encode())
             else:
                 self._responder(404, "text/plain; charset=utf-8", b"no encontrado")
 
-        def _transmitir(self):
+        def do_POST(self):
+            if self.path.split("?")[0] == "/seguimiento/reiniciar":
+                seguimiento.reiniciar()
+                self._responder(200, "application/json", b'{"ok": true}')
+            else:
+                self._responder(404, "text/plain; charset=utf-8", b"no encontrado")
+
+        def _transmitir(self, fuente):
             self.send_response(200)
             self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=cuadro")
             self.send_header("Cache-Control", "no-cache")
@@ -77,7 +183,9 @@ def crear_manejador(camara, codificador):
             anterior = None
             try:
                 while True:
-                    jpg = codificador.jpeg()
+                    if fuente is seguimiento:
+                        seguimiento.usar()
+                    jpg = fuente.jpeg()
                     if jpg is None or jpg is anterior:
                         time.sleep(0.01)
                         continue
@@ -106,7 +214,7 @@ def main():
     args = parser.parse_args()
 
     camara = CamaraFrontal(config.CAMARA_INTERFAZ, config.CAMARA_GRUPO, config.CAMARA_PUERTO).iniciar()
-    servidor = ThreadingHTTPServer(("0.0.0.0", args.puerto), crear_manejador(camara, Codificador(camara)))
+    servidor = ThreadingHTTPServer(("0.0.0.0", args.puerto), crear_manejador(camara, Codificador(camara), Seguimiento(camara)))
     print("transmision en http://0.0.0.0:%d/video" % args.puerto, flush=True)
     try:
         servidor.serve_forever()

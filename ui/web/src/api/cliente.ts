@@ -1,5 +1,6 @@
 import type {
   Captura,
+  Dia,
   EstadoControl,
   Estructura,
   Ficha,
@@ -7,6 +8,7 @@ import type {
   Recorrido,
   RenglonHistorial,
 } from './tipos'
+import { PREFIJO_DIA } from '../utilidades/seleccion'
 
 async function pedir<T>(url: string, opciones?: RequestInit): Promise<T> {
   const respuesta = await fetch(url, opciones)
@@ -25,13 +27,21 @@ function enviar<T>(url: string, cuerpo: object = {}): Promise<T> {
   })
 }
 
-function conRecorrido(url: string, recorrido: string | null): string {
-  return recorrido ? `${url}${url.includes('?') ? '&' : '?'}recorrido=${encodeURIComponent(recorrido)}` : url
+/**
+ * Agrega a la URL lo que se eligió en el selector: null = el último día con recorridos,
+ * "dia:AAAA-MM-DD" = todos los recorridos de ese día, otro valor = un recorrido.
+ */
+function conRecorrido(url: string, seleccion: string | null): string {
+  const sep = url.includes('?') ? '&' : '?'
+  if (seleccion == null) return `${url}${sep}dia=ultimo`
+  if (seleccion.startsWith(PREFIJO_DIA)) return `${url}${sep}dia=${encodeURIComponent(seleccion.slice(PREFIJO_DIA.length))}`
+  return `${url}${sep}recorrido=${encodeURIComponent(seleccion)}`
 }
 
 export const api = {
   estructura: () => pedir<Estructura>('/api/estructura'),
   recorridos: () => pedir<Recorrido[]>('/api/recorridos'),
+  dias: () => pedir<Dia[]>('/api/dias'),
   mapa: (recorrido: string | null) => pedir<Mapa>(conRecorrido('/api/mapa', recorrido)),
   ficha: (zona: number, recorrido: string | null) => pedir<Ficha>(conRecorrido(`/api/zonas/${zona}`, recorrido)),
   historial: (zona: number) => pedir<RenglonHistorial[]>(`/api/zonas/${zona}/historial`),

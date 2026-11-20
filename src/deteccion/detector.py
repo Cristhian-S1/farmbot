@@ -79,7 +79,8 @@ class Detector:
         return salida
 
     def dibujar(self, cuadro, detecciones):
-        """Dibuja las detecciones sobre una copia del cuadro."""
+        """Dibuja las detecciones sobre una copia del cuadro. Si traen `id` (seguimiento.Seguido),
+        la etiqueta empieza por el número del fruto: "#12 tomate_maduro 87%"."""
         if not detecciones:
             return cuadro
         salida = cuadro.copy()
@@ -87,6 +88,11 @@ class Detector:
             x1, y1, x2, y2 = d.caja
             color = COLORES.get(d.clase, (255, 255, 255))
             cv2.rectangle(salida, (x1, y1), (x2, y2), color, 2)
-            cv2.putText(salida, "%s %.0f%%" % (d.clase, d.confianza * 100), (x1, max(y1 - 6, 12)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
+            texto = "%s %.0f%%" % (d.clase, d.confianza * 100)
+            if getattr(d, "id", None) is not None:
+                texto = "#%d %s" % (d.id, texto)
+            (ancho, alto), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+            y = max(y1 - 6, alto + 4)
+            cv2.rectangle(salida, (x1, y - alto - 4), (x1 + ancho + 6, y + 4), color, -1)
+            cv2.putText(salida, texto, (x1 + 3, y), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
         return salida

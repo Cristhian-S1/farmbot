@@ -4,16 +4,20 @@ Uso en el dock, desde src/:
     python3 -m recorrido [--id ID] [--hilera H] [--zona Z]
 Ctrl+C termina el recorrido. La web lo inicia y lo detiene con el mismo comando.
 
-Cada captura es una foto con todas sus detecciones. Además de las fotos con
-hallazgos, cada CAPTURA_ZONA_S segundos se envía una captura aunque no haya
-detecciones: así el mapa distingue una zona observada sin alertas de una zona
-sin datos.
+Cada captura es una foto con todas sus detecciones. Las detecciones pasan por
+el rastreador (src/seguimiento): cada fruto recibe un número que se mantiene
+mientras sigue a la vista, y solo se envía una captura cuando aparece un fruto
+(u otro hallazgo) nuevo. Así un mismo tomate no se registra en cada cuadro y la
+web puede contar frutos distintos. Además, cada CAPTURA_ZONA_S segundos se envía
+una captura aunque no haya nada nuevo: así el mapa distingue una zona observada
+sin alertas de una zona sin datos.
 
 Pendiente:
 - Movimiento del robot por las hileras, solo a través del módulo de seguridad.
 - Hilera y zona reales según la posición; mientras tanto se usan las indicadas
   al iniciar o la captura queda "sin zona" (no se inventa una zona).
-- Evitar registrar varias veces el mismo hallazgo en cuadros seguidos.
+- El seguimiento es por recorrido: si el robot vuelve a pasar por la misma
+  planta, sus frutos reciben números nuevos.
 """
 import argparse
 import base64
@@ -27,6 +31,7 @@ import config
 from camara import CamaraFrontal
 from deteccion import Detector
 from registro import ClienteRegistro
+from seguimiento import Rastreador
 
 
 def crear_captura(recorrido_id, detector, detecciones, cuadro, hilera, zona):
@@ -39,7 +44,8 @@ def crear_captura(recorrido_id, detector, detecciones, cuadro, hilera, zona):
         "zona": zona,
         "modelo": {"nombre": detector.nombre, "version": detector.version},
         "detecciones": [
-            {"clase": d.clase, "confianza": round(float(d.confianza), 3), "caja": [int(v) for v in d.caja]}
+            {"clase": d.clase, "confianza": round(float(d.confianza), 3), "caja": [int(v) for v in d.caja],
+             "seguimiento": getattr(d, "id", None)}
             for d in detecciones
         ],
         "foto_jpeg": base64.b64encode(jpg.tobytes()).decode() if ok else None,
@@ -56,6 +62,7 @@ def main():
     recorrido_id = args.id or datetime.now().strftime("%Y%m%d-%H%M%S")
     camara = CamaraFrontal(config.CAMARA_INTERFAZ, config.CAMARA_GRUPO, config.CAMARA_PUERTO).iniciar()
     detector = Detector()
+    rastreador = Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS)
     cliente = ClienteRegistro(config.UI_URL, config.PENDIENTES_DIR)
     print("recorrido %s iniciado, registrando en %s" % (recorrido_id, config.UI_URL), flush=True)
 
@@ -69,15 +76,17 @@ def main():
                 time.sleep(0.01)
                 continue
             ultima_marca = marca
-            detecciones = detector.detectar(cuadro)
-            if not detecciones and time.monotonic() - ultima_captura < config.CAPTURA_ZONA_S:
+            seguidos = rastreador.actualizar(detector.detectar(cuadro))
+            nuevos = [s for s in seguidos if s.nuevo]
+            if not nuevos and time.monotonic() - ultima_captura < config.CAPTURA_ZONA_S:
                 continue
             ultima_captura = time.monotonic()
             # La foto va sin cajas: la web las dibuja a partir de las detecciones.
-            captura = crear_captura(recorrido_id, detector, detecciones, cuadro, args.hilera, args.zona)
+            captura = crear_captura(recorrido_id, detector, seguidos, cuadro, args.hilera, args.zona)
             enviado = cliente.registrar(captura)
-            hallazgos = ", ".join("%s %.0f%%" % (d.clase, d.confianza * 100) for d in detecciones) or "sin hallazgos"
-            print("captura: %s · %s" % (hallazgos, "enviada" if enviado else "en cola"), flush=True)
+            hallazgos = ", ".join("#%d %s %.0f%%" % (s.id, s.clase, s.confianza * 100) for s in nuevos) or "sin nuevos"
+            print("captura: %s · %d en total · %s" % (hallazgos, rastreador.total, "enviada" if enviado else "en cola"),
+                  flush=True)
     except KeyboardInterrupt:
         estado = "completado"
     finally:
