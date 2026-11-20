@@ -9,11 +9,12 @@ Software del robot Unitree Go2 EDU que corre en el dock Jetson (192.168.123.18):
 | `recorrido/` | Recorrido: cámara → detección → envío de capturas |
 | `camara/` | Lectura de la cámara frontal del Go2 |
 | `deteccion/` | Detección de frutos de tomate con un modelo ONNX (entrenado con `ml/`) |
+| `seguimiento/` | Rastreador: da a cada fruto un número que se mantiene entre cuadros, para contarlo una vez |
 | `registro/` | Envío de las capturas a `ui/`, con cola local si la web no responde |
 | `transmision/` | Video en vivo de la cámara para la web del cliente |
 | `config.py` | Cámara, dirección de la web, carpeta de datos, cada cuánto se envía una captura sin hallazgos y modelo de detección (`SABUESO_MODELO`, `SABUESO_UMBRAL`) |
 
-Flujo: `camara` → `deteccion` → `registro` → HTTP `POST /api/capturas` → `ui/`.
+Flujo: `camara` → `deteccion` → `seguimiento` → `registro` → HTTP `POST /api/capturas` → `ui/`.
 
 ## Requisitos en el dock
 
@@ -38,7 +39,7 @@ cd ~/Workspace/farmbot/src
 SABUESO_UI_URL=http://<equipo-de-ui>:5000 ../.venv/bin/python -m recorrido --hilera 1
 ```
 
-Cada captura es una foto (sin cajas dibujadas) con todas sus detecciones. Si no hay detecciones, igual se envía una captura cada `CAPTURA_ZONA_S` segundos para marcar la zona como observada. `Ctrl+C` o "Detener recorrido" lo terminan y se avisa a la web. Las capturas que no se pudieron enviar quedan en `~/Workspace/farmbot/datos/pendientes/` y se reenvían en el siguiente envío.
+Cada captura es una foto (sin cajas dibujadas) con todas sus detecciones, cada una con su número de seguimiento. Solo se envía una captura cuando aparece un fruto nuevo; si no aparece ninguno, igual se envía una captura cada `CAPTURA_ZONA_S` segundos para marcar la zona como observada. `Ctrl+C` o "Detener recorrido" lo terminan y se avisa a la web. Las capturas que no se pudieron enviar quedan en `~/Workspace/farmbot/datos/pendientes/` y se reenvían en el siguiente envío.
 
 ## Transmisión en vivo
 
@@ -56,6 +57,8 @@ La web del cliente la muestra en la sección "Recorrido". También se puede abri
 | Ruta | Respuesta |
 | --- | --- |
 | `http://192.168.123.18:8080/video` | Video MJPEG |
+| `http://192.168.123.18:8080/video?seguimiento=1` | Video con cada fruto encuadrado y numerado (el análisis corre solo mientras alguien lo mira; ~2 cuadros analizados por segundo en la CPU del dock) |
+| `POST http://192.168.123.18:8080/seguimiento/reiniciar` | Vuelve a contar frutos desde cero |
 | `http://192.168.123.18:8080/foto.jpg` | Último cuadro |
 | `http://192.168.123.18:8080/estado` | FPS y si hay video, en JSON |
 

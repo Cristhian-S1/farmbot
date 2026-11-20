@@ -5,15 +5,21 @@ import Tarjeta from '../../componentes/Tarjeta'
 import { enlace } from '../../hooks/useRuta'
 import { ESTADOS_RECORRIDO } from '../../utilidades/estados'
 import { formatoFechaHora, formatoHoraCorta, plural } from '../../utilidades/formato'
+import { diaElegido, nombreDia, seleccionDia } from '../../utilidades/seleccion'
 import type { PropsPagina } from '../contexto'
 import GraficoRecorridos, { LeyendaGrafico } from './GraficoRecorridos'
 
-export default function Historial({ estructura, recorridos, recorrido, elegirRecorrido }: PropsPagina) {
+export default function Historial({ estructura, recorridos, dias, recorrido, elegirRecorrido }: PropsPagina) {
   const verMapa = (id: string) => {
     elegirRecorrido(id)
     window.location.hash = enlace('zonas')
   }
-  const elegido = recorrido ?? recorridos[0]?.id
+  const verDia = (dia: string) => {
+    elegirRecorrido(seleccionDia(dia))
+    window.location.hash = enlace('inicio')
+  }
+  const diaMostrado = recorrido ? diaElegido(recorrido) : (dias[0]?.dia ?? null)
+  const elegido = recorrido && !diaElegido(recorrido) ? recorrido : null
   const totalZonas = estructura ? estructura.sector.hileras.reduce((n, h) => n + h.zonas.length, 0) : null
 
   return (
@@ -28,9 +34,54 @@ export default function Historial({ estructura, recorridos, recorrido, elegirRec
           <GraficoRecorridos recorridos={recorridos} totalZonas={totalZonas} />
         </Tarjeta>
       )}
+      {dias.length > 0 && (
+        <Tarjeta
+          titulo="Por día"
+          pie="Cada día junta todos sus recorridos: una zona cuenta una vez y cada fruto seguido también."
+        >
+          <div className="sb-table-wrap">
+            <table className="sb-table sb-table--compacta">
+              <thead>
+                <tr>
+                  <th>Día</th>
+                  <th>Horario</th>
+                  <th className="num">Recorridos</th>
+                  <th className="num">Capturas</th>
+                  <th className="num">Zonas</th>
+                  <th className="num">Maleza</th>
+                  <th className="num">Follaje</th>
+                  <th className="num">Frutos</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {dias.map((d) => (
+                  <tr key={d.dia} aria-current={d.dia === diaMostrado ? 'true' : undefined}>
+                    <td>{nombreDia(d.dia)}</td>
+                    <td className="sb-num">
+                      {formatoHoraCorta(d.inicio)} – {d.en_curso ? 'en curso' : formatoHoraCorta(d.fin)}
+                    </td>
+                    <td className="num">{d.recorridos}</td>
+                    <td className="num">{d.capturas}</td>
+                    <td className="num">{d.zonas}</td>
+                    <td className="num">{d.zonas_maleza}</td>
+                    <td className="num">{d.zonas_follaje}</td>
+                    <td className="num">{d.verdes + d.maduros}</td>
+                    <td>
+                      <button type="button" className="sb-link" onClick={() => verDia(d.dia)}>
+                        Ver día
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Tarjeta>
+      )}
       <Tarjeta
         titulo="Recorridos"
-        pie={recorridos.length ? `Mostrando ${plural(recorridos.length, 'recorrido')}. "Maleza" y "Follaje" cuentan zonas por revisar; "Hallazgos" cuenta detecciones de ambos grupos.` : undefined}
+        pie={recorridos.length ? `Mostrando ${plural(recorridos.length, 'recorrido')}. "Maleza" y "Follaje" cuentan zonas por revisar; "Hallazgos" cuenta detecciones de ambos grupos; "Frutos", frutos distintos.` : undefined}
       >
         {!recorridos.length ? (
           <Vacio icono="recorrido" titulo="Todavía no hay recorridos" />
@@ -47,6 +98,7 @@ export default function Historial({ estructura, recorridos, recorrido, elegirRec
                   <th className="num">Maleza</th>
                   <th className="num">Follaje</th>
                   <th className="num">Hallazgos</th>
+                  <th className="num">Frutos</th>
                   <th className="num">Sin zona</th>
                   <th>Modelo</th>
                   <th />
@@ -63,6 +115,7 @@ export default function Historial({ estructura, recorridos, recorrido, elegirRec
                     <td className="num">{r.zonas_maleza}</td>
                     <td className="num">{r.zonas_follaje}</td>
                     <td className="num">{r.alertas}</td>
+                    <td className="num">{r.verdes + r.maduros}</td>
                     <td className="num">{r.sin_zona}</td>
                     <td>{r.modelo ? `${r.modelo} ${r.modelo_version}` : 'Sin registrar'}</td>
                     <td>

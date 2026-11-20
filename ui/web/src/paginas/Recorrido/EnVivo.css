@@ -1,1 +1,6 @@
 .sb-video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--sidebar); border-radius: var(--radius-sm); }
+.sb-envivo-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-3); }
+.sb-envivo-conteo { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; }
+.sb-envivo-conteo div { display: flex; flex-direction: column; }
+.sb-envivo-conteo dt { font: var(--text-caption); color: var(--ink-muted); }
+.sb-envivo-conteo dd { margin: 0; font: var(--text-label); font-variant-numeric: tabular-nums; }

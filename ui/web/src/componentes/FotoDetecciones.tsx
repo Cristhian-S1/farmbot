@@ -47,7 +47,7 @@ export default function FotoDetecciones({ captura, etiquetas = true, leyenda, cl
           {captura.detecciones.map((d, i) => {
             const [x1, y1, x2, y2] = d.caja
             const nivel = NIVEL_GRUPO[d.grupo]
-            const texto = `${d.nombre} ${porcentaje(d.confianza)}`
+            const texto = `${d.seguimiento != null ? `#${d.seguimiento} ` : ''}${d.nombre} ${porcentaje(d.confianza)}`
             const anchoEtiqueta = texto.length * 7.4 + 16
             // La etiqueta se corre a la izquierda si no cabe dentro de la foto.
             const xEtiqueta = Math.max(0, Math.min(x1, tamano.ancho - anchoEtiqueta * escala))

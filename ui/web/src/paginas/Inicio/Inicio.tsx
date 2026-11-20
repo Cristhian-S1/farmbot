@@ -10,43 +10,38 @@ import Tarjeta from '../../componentes/Tarjeta'
 import { useConsulta } from '../../hooks/useConsulta'
 import { enlace } from '../../hooks/useRuta'
 import { ESTADOS_RECORRIDO, ORDEN_ESTADOS, esAlerta } from '../../utilidades/estados'
-import { formatoFecha, plural, sinZona } from '../../utilidades/formato'
+import { formatoFecha, formatoHoraCorta, plural, sinZona } from '../../utilidades/formato'
+import { diaDe, nombreDia, seleccionDia } from '../../utilidades/seleccion'
 import { subtitulo, type PropsPagina } from '../contexto'
 import BarraEstados from './BarraEstados'
 import ZonasPorRevisar from './ZonasPorRevisar'
 
 const INTERVALO_MS = 5000
 
-export default function Inicio({ estructura, recorridos, recorrido, elegirRecorrido }: PropsPagina) {
+export default function Inicio({ estructura, recorridos, dias, recorrido, elegirRecorrido }: PropsPagina) {
   const mapa = useConsulta(() => api.mapa(recorrido), [recorrido], INTERVALO_MS)
-  // Con "Último recorrido" (recorrido nulo), las capturas siguen al recorrido que muestra el mapa;
-  // sin esto, la API devolvería las de todos los recorridos mezcladas.
-  const mostrado = recorrido ?? mapa.datos?.recorrido ?? null
-  const conHallazgos = useConsulta(
-    () => (mostrado ? api.capturas(mostrado, { hallazgos: true, limite: 200 }) : Promise.resolve([])),
-    [mostrado],
-    INTERVALO_MS,
-  )
-  const recientes = useConsulta(
-    () => (mostrado ? api.capturas(mostrado, { limite: 6 }) : Promise.resolve([])),
-    [mostrado],
-    INTERVALO_MS,
-  )
+  // Las capturas usan la misma selección que el mapa: un día completo o un recorrido.
+  const conHallazgos = useConsulta(() => api.capturas(recorrido, { hallazgos: true, limite: 200 }), [recorrido], INTERVALO_MS)
+  const recientes = useConsulta(() => api.capturas(recorrido, { limite: 6 }), [recorrido], INTERVALO_MS)
 
   const zonas = mapa.datos?.zonas ?? []
-  const actual = recorridos.find((r) => r.id === mapa.datos?.recorrido)
+  const dia = mapa.datos?.dia ?? null
+  const mostrados = recorridos.filter((r) => mapa.datos?.recorridos.includes(r.id))
+  const actual = mostrados[0]
   const conteo = Object.fromEntries(ORDEN_ESTADOS.map((e) => [e, zonas.filter((z) => z.estado === e).length])) as Record<EstadoZona, number>
   const porRevisar = zonas.filter((z) => esAlerta(z.estado))
   const observadas = zonas.length - conteo.sin_datos
   const hileras = new Set(zonas.map((z) => z.hilera)).size
-  const verdes = zonas.reduce((n, z) => n + z.verdes, 0)
-  const maduros = zonas.reduce((n, z) => n + z.maduros, 0)
-  const sinRecorridos = mapa.datos && !mapa.datos.recorrido
+  // Frutos distintos de todo lo mostrado (también los de capturas sin zona): cada fruto seguido cuenta una vez.
+  const verdes = mapa.datos?.verdes ?? 0
+  const maduros = mapa.datos?.maduros ?? 0
+  const sinRecorridos = mapa.datos && !mapa.datos.recorridos.length
+  const titulo = dia ? `Resumen del día · ${nombreDia(dia)}` : 'Resumen del recorrido'
 
   return (
     <main className="sb-main">
-      <Encabezado titulo="Resumen del recorrido" sub={subtitulo(estructura)}>
-        <SelectorRecorrido recorridos={recorridos} valor={recorrido} onCambiar={elegirRecorrido} />
+      <Encabezado titulo={titulo} sub={subtitulo(estructura)}>
+        <SelectorRecorrido recorridos={recorridos} dias={dias} valor={recorrido} onCambiar={elegirRecorrido} />
       </Encabezado>
 
       {mapa.error && <Aviso>No se pudo consultar la API: {mapa.error}</Aviso>}
@@ -64,8 +59,14 @@ export default function Inicio({ estructura, recorridos, recorrido, elegirRecorr
             <Kpi
               icono="imagen"
               etiqueta="Capturas"
-              valor={actual?.capturas ?? '–'}
-              nota={actual ? `Recorrido del ${formatoFecha(actual.inicio)}` : 'Cargando…'}
+              valor={mapa.datos?.capturas ?? '–'}
+              nota={
+                !actual
+                  ? 'Cargando…'
+                  : dia
+                    ? `${plural(mostrados.length, 'recorrido')} juntos`
+                    : `Recorrido del ${formatoFecha(actual.inicio)}`
+              }
             />
             <Kpi
               icono="zonas"
@@ -80,7 +81,12 @@ export default function Inicio({ estructura, recorridos, recorrido, elegirRecorr
               nota={`${conteo.revisar_follaje} por follaje · ${conteo.revisar_maleza} por maleza`}
               alerta={porRevisar.length > 0}
             />
-            <Kpi icono="fruto" etiqueta="Frutos detectados" valor={verdes + maduros} nota={`${verdes} verdes · ${maduros} maduros`} />
+            <Kpi
+              icono="fruto"
+              etiqueta="Frutos contados"
+              valor={verdes + maduros}
+              nota={`${verdes} verdes · ${maduros} maduros · cada uno una vez`}
+            />
           </section>
 
           <div className="sb-row">
@@ -112,18 +118,58 @@ export default function Inicio({ estructura, recorridos, recorrido, elegirRecorr
             </div>
 
             <div className="sb-col sb-aside">
-              <Tarjeta
-                titulo="Recorrido"
-                extra={actual && <Insignia {...ESTADOS_RECORRIDO[actual.estado]} />}
-              >
-                <dl>
-                  <div className="sb-dl-row"><dt>Inicio</dt><dd>{actual ? new Date(actual.inicio).toLocaleString('es-CL') : '–'}</dd></div>
-                  <div className="sb-dl-row"><dt>Modelo</dt><dd>{actual?.modelo ? `${actual.modelo} ${actual.modelo_version}` : 'Sin registrar'}</dd></div>
-                </dl>
-                <a className="sb-btn sb-btn--secondary sb-btn--block" style={{ marginTop: 'var(--space-4)' }} href={enlace('recorrido')}>
-                  Ir a recorrido
-                </a>
-              </Tarjeta>
+              {dia ? (
+                <Tarjeta
+                  titulo="Recorridos del día"
+                  extra={<p className="sb-muted">{plural(mostrados.length, 'recorrido')}</p>}
+                  pie="Elige uno para verlo solo."
+                >
+                  <ul className="sb-list">
+                    {mostrados.map((r) => (
+                      <li key={r.id} className="sb-list-item">
+                        <div>
+                          <p className="sb-list-title">
+                            {formatoHoraCorta(r.inicio)}
+                            {r.fin && ` – ${formatoHoraCorta(r.fin)}`}
+                          </p>
+                          <p className="sb-list-sub">
+                            {plural(r.capturas, 'captura')} · {plural(r.verdes + r.maduros, 'fruto')}
+                          </p>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                          <Insignia {...ESTADOS_RECORRIDO[r.estado]} />
+                          <button type="button" className="sb-link" onClick={() => elegirRecorrido(r.id)}>
+                            Ver
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <a className="sb-btn sb-btn--secondary sb-btn--block" style={{ marginTop: 'var(--space-4)' }} href={enlace('recorrido')}>
+                    Ir a recorrido
+                  </a>
+                </Tarjeta>
+              ) : (
+                <Tarjeta
+                  titulo="Recorrido"
+                  extra={actual && <Insignia {...ESTADOS_RECORRIDO[actual.estado]} />}
+                >
+                  <dl>
+                    <div className="sb-dl-row"><dt>Inicio</dt><dd>{actual ? new Date(actual.inicio).toLocaleString('es-CL') : '–'}</dd></div>
+                    <div className="sb-dl-row"><dt>Modelo</dt><dd>{actual?.modelo ? `${actual.modelo} ${actual.modelo_version}` : 'Sin registrar'}</dd></div>
+                  </dl>
+                  {actual && (
+                    <button
+                      type="button"
+                      className="sb-btn sb-btn--secondary sb-btn--block"
+                      style={{ marginTop: 'var(--space-4)' }}
+                      onClick={() => elegirRecorrido(seleccionDia(diaDe(actual)))}
+                    >
+                      Ver el día completo
+                    </button>
+                  )}
+                </Tarjeta>
+              )}
               <Tarjeta titulo="Últimas capturas" pie="Se actualiza cada 5 segundos.">
                 {recientes.datos?.length ? <ListaCapturas capturas={recientes.datos} /> : <Vacio titulo="Sin capturas todavía" />}
               </Tarjeta>

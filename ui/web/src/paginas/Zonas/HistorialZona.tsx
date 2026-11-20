@@ -4,6 +4,7 @@ import Insignia from '../../componentes/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
 import { ESTADOS_ZONA } from '../../utilidades/estados'
 import { formatoFechaHora, plural } from '../../utilidades/formato'
+import { diaElegido } from '../../utilidades/seleccion'
 
 interface Props {
   zona: number
@@ -19,11 +20,14 @@ export default function HistorialZona({ zona, recorrido, onElegirRecorrido }: Pr
   if (!historial.datos) return <p className="sb-muted">Cargando…</p>
   if (!historial.datos.length) return <Vacio titulo="Sin registros anteriores" />
 
+  // Con un día elegido (o el último día, por defecto) se marcan todos sus recorridos.
+  const dia = recorrido ? diaElegido(recorrido) : historial.datos[0].inicio.slice(0, 10)
+
   return (
     <ul className="sb-list">
-      {historial.datos.map((h, i) => {
+      {historial.datos.map((h) => {
         const estado = ESTADOS_ZONA[h.estado]
-        const actual = recorrido ? h.recorrido === recorrido : i === 0
+        const actual = dia ? h.inicio.slice(0, 10) === dia : h.recorrido === recorrido
         return (
           <li key={h.recorrido} className="sb-list-item">
             <div>

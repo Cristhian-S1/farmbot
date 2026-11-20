@@ -13,7 +13,7 @@ import PanelZona from './PanelZona'
 
 const INTERVALO_MS = 5000
 
-export default function Zonas({ estructura, recorridos, recorrido, elegirRecorrido, zona }: PropsPagina & { zona: number | null }) {
+export default function Zonas({ estructura, recorridos, dias, recorrido, elegirRecorrido, zona }: PropsPagina & { zona: number | null }) {
   const mapa = useConsulta(() => api.mapa(recorrido), [recorrido], INTERVALO_MS)
   const zonas = mapa.datos?.zonas ?? []
   const hileras = new Set(zonas.map((z) => z.hilera)).size
@@ -24,7 +24,7 @@ export default function Zonas({ estructura, recorridos, recorrido, elegirRecorri
   return (
     <main className="sb-main">
       <Encabezado titulo="Zonas e hileras" sub={subtitulo(estructura)}>
-        <SelectorRecorrido recorridos={recorridos} valor={recorrido} onCambiar={elegirRecorrido} />
+        <SelectorRecorrido recorridos={recorridos} dias={dias} valor={recorrido} onCambiar={elegirRecorrido} />
       </Encabezado>
 
       {mapa.error && <Aviso>No se pudo consultar la API: {mapa.error}</Aviso>}

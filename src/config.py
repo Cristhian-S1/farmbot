@@ -22,5 +22,11 @@ CAPTURA_ZONA_S = 10
 MODELO_RUTA = os.path.expanduser(os.environ.get("SABUESO_MODELO", os.path.join(DATOS_DIR, "modelo", "sabueso.onnx")))
 UMBRAL_DETECCION = float(os.environ.get("SABUESO_UMBRAL", "0.5"))
 
+# Seguimiento de frutos entre cuadros (src/seguimiento): detecciones para confirmar un
+# fruto y análisis seguidos sin verlo antes de olvidarlo. Con ~2 análisis por segundo en el
+# dock, 5 análisis son unos 2,5 s.
+SEGUIMIENTO_MIN_GOLPES = int(os.environ.get("SABUESO_SEGUIMIENTO_MIN_GOLPES", "2"))
+SEGUIMIENTO_MAX_PERDIDOS = int(os.environ.get("SABUESO_SEGUIMIENTO_MAX_PERDIDOS", "5"))
+
 # Transmisión en vivo de la cámara (python3 -m transmision).
 TRANSMISION_PUERTO = 8080
