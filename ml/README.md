@@ -77,8 +77,10 @@ python ml/preparar_datos.py --origen datos/aerialyield
 
 # 3. Entrenar (en CPU, unas 20 min por época, estimado a partir de la prueba de humo; en GPU no se midió)
 python ml/entrenar.py --datos datos/aerialyield/prep --salida datos/ml --epocas 20
+#    En GPU: --batch 8 --workers 4 (y más épocas, por ejemplo 40). Si se corta, repetir el mismo comando
+#    con --reanudar (continúa desde ultimo.pt; no cambies --epocas al reanudar).
 
-# 4. Evaluar en test (mAP, precisión/recall/F1, matriz de confusión, latencia)
+# 4. Evaluar en test (mAP, precisión/recall/F1, matriz de confusión, latencia y desglose por fuente: teléfono y dron)
 python ml/evaluar.py --pesos datos/ml/mejor.pt --split test --salida datos/ml/test.json
 
 # 5. Exportar y comprobar que ONNX coincide con PyTorch
@@ -90,6 +92,8 @@ Después copia `sabueso.onnx` y `sabueso.onnx.json` al dock en `~/Workspace/farm
 Prueba de humo (CPU, ~1 minuto): añade `--maximo 12 --epocas 2 --batch 2 --salida datos/ml_humo` al paso 3.
 
 Pruebas sin hardware (no necesitan datos ni modelo): `python -m pytest tests`.
+
+Para entrenar en otra PC con GPU y WSL, [`prompt_entrenamiento_gpu.md`](prompt_entrenamiento_gpu.md) es un prompt listo para un agente: instala WSL y PyTorch, descarga los datos, entrena, evalúa y exporta.
 
 ## Resultados de la prueba de humo
 
@@ -117,7 +121,7 @@ Latencia, medida en un AMD Ryzen 7 7730U (CPU, sin GPU), por imagen de 540×960:
 
 - No hay modelo entrenado en serio ni métricas reales; falta el entrenamiento en GPU.
 - Los datos vienen de un solo invernadero, con teléfono y dron. Con el Go2 la altura, el ángulo y la luz serán distintos y la precisión puede bajar mucho.
-- Hay desbalance: tras agrupar, train tiene 8.475 cajas `tomate_verde` y 1.543 `tomate_maduro` (val 1.671 y 262; test 1.996 y 204). Con solo 204 maduros en test, el AP de esa clase será ruidoso. La proporción de dron en test (35 de 95 imágenes) es mayor que en train (92 de 477): conviene reportar también las métricas por fuente.
+- Hay desbalance: tras agrupar, train tiene 8.475 cajas `tomate_verde` y 1.543 `tomate_maduro` (val 1.671 y 262; test 1.996 y 204). Con solo 204 maduros en test, el AP de esa clase será ruidoso. La proporción de dron en test (35 de 95 imágenes) es mayor que en train (92 de 477): por eso `evaluar.py` también reporta las métricas por fuente (`por_fuente`).
 - Las clases se evalúan por la agrupación de etapas; las etapas intermedias (Turning, Pink) son ambiguas incluso para una persona.
 - La compatibilidad de `onnxruntime` con Python 3.8 en la Jetson y el rendimiento allí no están verificados. Si no hay wheel disponible, alternativas: ejecutar el modelo en un equipo conectado, o exportar con un opset menor.
 - El registro puede repetir el mismo fruto en cuadros seguidos (pendiente ya anotado en `src/recorrido`).

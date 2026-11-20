@@ -4,6 +4,7 @@
 """
 import argparse
 import contextlib
+import copy
 import io
 import json
 import os
@@ -107,13 +108,34 @@ def prf(m):
     return r
 
 
-def evaluar(modelo, conjunto, dispositivo, umbral=0.5):
-    preds, tiempos = predecir(modelo, conjunto, dispositivo)
+def _metricas(conjunto, preds, umbral):
     m = confusion(conjunto, preds, umbral)
-    return {"imagenes": len(conjunto), "umbral": umbral, **mapa(conjunto, preds), "por_clase": prf(m),
-            "confusion": {"filas_real_columnas_predicho": CLASES + ["fondo"], "matriz": m.tolist()},
-            "latencia_ms": {"media": round(float(np.mean(tiempos)), 1), "p95": round(float(np.percentile(tiempos, 95)), 1),
-                            "dispositivo": str(dispositivo)}}
+    return {"imagenes": len(conjunto), **mapa(conjunto, preds), "por_clase": prf(m),
+            "confusion": {"filas_real_columnas_predicho": CLASES + ["fondo"], "matriz": m.tolist()}}
+
+
+def por_fuente(conjunto, preds, umbral=0.5):
+    """Mismas métricas separadas por fuente de imagen (mobile o drone), si hay más de una."""
+    fuentes = sorted({it["fuente"] for it in conjunto.items})
+    if len(fuentes) < 2:
+        return {}
+    r = {}
+    for f in fuentes:
+        idx = [i for i, it in enumerate(conjunto.items) if it["fuente"] == f]
+        sub = copy.copy(conjunto)
+        sub.items = [conjunto.items[i] for i in idx]
+        r[f] = _metricas(sub, [preds[i] for i in idx], umbral)
+    return r
+
+
+def evaluar(modelo, conjunto, dispositivo, umbral=0.5, fuentes=False):
+    preds, tiempos = predecir(modelo, conjunto, dispositivo)
+    r = {"umbral": umbral, **_metricas(conjunto, preds, umbral),
+         "latencia_ms": {"media": round(float(np.mean(tiempos)), 1), "p95": round(float(np.percentile(tiempos, 95)), 1),
+                         "dispositivo": str(dispositivo)}}
+    if fuentes:
+        r["por_fuente"] = por_fuente(conjunto, preds, umbral)
+    return r
 
 
 def main():
@@ -129,7 +151,7 @@ def main():
     d = dispositivo_auto(a.dispositivo)
     modelo = crear_modelo(preentrenado=False)
     modelo.load_state_dict(torch.load(a.pesos, map_location="cpu"))
-    r = evaluar(modelo.to(d), Conjunto(a.datos, a.split, maximo=a.maximo), d, a.umbral)
+    r = evaluar(modelo.to(d), Conjunto(a.datos, a.split, maximo=a.maximo), d, a.umbral, fuentes=True)
     texto = json.dumps(r, indent=2, ensure_ascii=False)
     print(texto)
     if a.salida:

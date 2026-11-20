@@ -1,17 +1,28 @@
 """Ajusta el detector sobre los datos preparados y guarda el mejor modelo según mAP@.5 en val.
 
     python ml/entrenar.py --datos datos/aerialyield/prep --salida datos/ml --epocas 20
+
+Con GPU conviene subir --batch y --workers; si se corta, repetir el mismo comando con --reanudar.
 """
 import argparse
 import json
 import os
 import random
 
+import cv2
 import numpy as np
 import torch
 
 from comun import CLASES, Conjunto, agrupar, crear_modelo, dispositivo_auto
 from evaluar import evaluar
+
+# Iteraciones de calentamiento lineal del learning rate al inicio de la primera época (como
+# en las referencias de torchvision para detección): sin él, SGD con lr alto puede divergir.
+CALENTAMIENTO_ITER = 100
+
+
+def _iniciar_worker(_):
+    cv2.setNumThreads(0)  # un hilo de OpenCV por proceso, para no saturar la CPU
 
 
 def main():
@@ -23,6 +34,8 @@ def main():
     p.add_argument("--lr", type=float, default=0.01)
     p.add_argument("--semilla", type=int, default=42)
     p.add_argument("--dispositivo", default="auto")
+    p.add_argument("--workers", type=int, default=0, help="procesos que leen y aumentan imágenes (0 = en el principal)")
+    p.add_argument("--reanudar", action="store_true", help="continúa desde <salida>/ultimo.pt si existe")
     p.add_argument("--maximo", type=int, default=0, help="imágenes por split (prueba de humo)")
     p.add_argument("--sin-preentrenar", action="store_true")
     a = p.parse_args()
@@ -30,26 +43,47 @@ def main():
     random.seed(a.semilla); np.random.seed(a.semilla); torch.manual_seed(a.semilla)
     d = dispositivo_auto(a.dispositivo)
     os.makedirs(a.salida, exist_ok=True)
+    print("dispositivo:", d, torch.cuda.get_device_name(d) if d.type == "cuda" else "", flush=True)
 
     train = Conjunto(a.datos, "train", entrenamiento=True, maximo=a.maximo)
     val = Conjunto(a.datos, "val", maximo=a.maximo)
-    cargador = torch.utils.data.DataLoader(train, batch_size=a.batch, shuffle=True, collate_fn=agrupar, num_workers=0)
+    cargador = torch.utils.data.DataLoader(
+        train, batch_size=a.batch, shuffle=True, collate_fn=agrupar, num_workers=a.workers,
+        persistent_workers=a.workers > 0, worker_init_fn=_iniciar_worker)
 
     modelo = crear_modelo(preentrenado=not a.sin_preentrenar).to(d)
     params = [q for q in modelo.parameters() if q.requires_grad]
     opt = torch.optim.SGD(params, lr=a.lr, momentum=0.9, weight_decay=1e-4)
     plan = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(a.epocas, 1))
     amp = torch.amp.GradScaler(enabled=d.type == "cuda")
+    calentamiento = min(CALENTAMIENTO_ITER, len(cargador) - 1)
 
-    mejor, historial = -1.0, []
-    for ep in range(1, a.epocas + 1):
+    mejor, historial, inicio = -1.0, [], 1
+    ultimo = os.path.join(a.salida, "ultimo.pt")
+    if a.reanudar and os.path.exists(ultimo):
+        e = torch.load(ultimo, map_location=d)
+        modelo.load_state_dict(e["modelo"]); opt.load_state_dict(e["opt"])
+        plan.load_state_dict(e["plan"]); amp.load_state_dict(e["amp"])
+        mejor, historial, inicio = e["mejor"], e["historial"], e["epoca"] + 1
+        print("reanudando desde la época %d (mejor mAP50 val %.3f)" % (inicio, mejor), flush=True)
+
+    for ep in range(inicio, a.epocas + 1):
         modelo.train()
         perdidas = []
-        for imgs, objetivos, _ in cargador:
+        for it, (imgs, objetivos, _) in enumerate(cargador):
+            if ep == 1 and it < calentamiento:
+                f = 0.001 + 0.999 * it / calentamiento
+                for g in opt.param_groups:
+                    g["lr"] = a.lr * f
+            elif ep == 1 and it == calentamiento:
+                for g in opt.param_groups:
+                    g["lr"] = a.lr
             imgs = [i.to(d) for i in imgs]
             objetivos = [{k: v.to(d) for k, v in o.items()} for o in objetivos]
             with torch.autocast(d.type, enabled=d.type == "cuda"):
                 perdida = sum(modelo(imgs, objetivos).values())
+            if not torch.isfinite(perdida):
+                raise SystemExit("la pérdida dejó de ser finita en la época %d, iteración %d: baja --lr" % (ep, it))
             opt.zero_grad()
             amp.scale(perdida).backward()
             amp.step(opt)
@@ -64,8 +98,10 @@ def main():
             torch.save(modelo.state_dict(), os.path.join(a.salida, "mejor.pt"))
             with open(os.path.join(a.salida, "metricas_val.json"), "w") as f:
                 json.dump(r, f, indent=2, ensure_ascii=False)
-    with open(os.path.join(a.salida, "historial.json"), "w") as f:
-        json.dump({"argumentos": vars(a), "clases": CLASES, "historial": historial}, f, indent=2)
+        torch.save({"modelo": modelo.state_dict(), "opt": opt.state_dict(), "plan": plan.state_dict(),
+                    "amp": amp.state_dict(), "epoca": ep, "mejor": mejor, "historial": historial}, ultimo)
+        with open(os.path.join(a.salida, "historial.json"), "w") as f:
+            json.dump({"argumentos": vars(a), "clases": CLASES, "historial": historial}, f, indent=2)
     print("mejor mAP50 val: %.3f -> %s" % (mejor, os.path.join(a.salida, "mejor.pt")))
 
 

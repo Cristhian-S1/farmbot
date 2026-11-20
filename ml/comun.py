@@ -8,8 +8,11 @@ from torchvision.models.detection import FasterRCNN_MobileNet_V3_Large_FPN_Weigh
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 
 # Clases del producto. La etiqueta de torchvision es la posición + 1 (0 es el fondo).
-# Para añadir "maleza" u otras hace falta reentrenar con datos que las incluyan.
-CLASES = ["tomate_verde", "tomate_maduro"]
+# Para añadir "maleza" u otras hace falta reentrenar con datos que las incluyan, y los datos
+# de cada fuente solo anotan sus propias clases: se entrena un modelo por conjunto de clases.
+# `SABUESO_CLASES=maleza` (lista separada por comas) lo cambia para entrenar, evaluar y exportar
+# otro modelo; hay que definirla igual en los tres comandos.
+CLASES = [c.strip() for c in os.environ.get("SABUESO_CLASES", "tomate_verde,tomate_maduro").split(",") if c.strip()]
 
 # AerialYield-T2M tiene 6 etapas de madurez (Silal): 1 Green, 2 Breakers, 3 Turning,
 # 4 Pink, 5 Light Red, 6 Red. Se agrupan en las 2 clases del producto: verde = menos
