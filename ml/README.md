@@ -6,27 +6,28 @@ Pipeline en PyTorch para el detector de frutos de tomate de Sabueso. Corre en un
 
 | Parte | Estado |
 | --- | --- |
-| Datos, entrenamiento, evaluación, exportación e inferencia | Implementados y probados de punta a punta con una **prueba de humo** (12 imágenes, 2 épocas, CPU) |
-| Entrenamiento real | **Pendiente**: hace falta una GPU; no hay números de calidad válidos todavía |
+| Datos, entrenamiento, evaluación, exportación e inferencia | Implementados y probados de punta a punta (prueba de humo en CPU y entrenamiento real en GPU) |
+| Entrenamiento real de frutos | **Hecho**: modelo final a 1280 px y 80 épocas en una RTX 5070 Laptop. mAP@.5 **0,724 en val** y **0,731 en test**. Detalles y comparación de experimentos en [Resultados del entrenamiento real](#resultados-del-entrenamiento-real-frutos) |
 | Clases | Solo `tomate_verde` y `tomate_maduro` |
-| Maleza, hojas, flor, plaga | **Sin datos con licencia verificada**; ver [Brechas](#brechas-de-datos) |
-| Latencia en el dock | **No medida** (solo en una CPU de portátil) |
+| Maleza, hojas, flor, plaga | Maleza: dataset GROUNDBASED_WEED **verificado (ODbL 1.0)** y `preparar_maleza.py` listo y probado con datos sintéticos, pero la **descarga está bloqueada** por el muro anti-bots de DIGITAL.CSIC (ver [Brechas](#brechas-de-datos)) |
+| Latencia en el dock | Medida el 2026-11-19 con onnxruntime 1.18.1 en CPU (Jetson Orin, JetPack 5.1.1): **0,46 s** de mediana por cuadro de la cámara (1280×720) y 0,81 s con una imagen de test de 31 tomates; el modelo carga en 0,7 s. No se probó la GPU de la Jetson. En esta PC (CPU), 212 ms por imagen de 720×1280 |
 
 ## Formulación y modelo
 
 - **Detección de objetos con cajas**, porque el contrato `Deteccion(clase, confianza, caja)` necesita localización y una escena tiene muchos frutos. Clasificar la imagen completa (PlantVillage) no sirve.
 - **Faster R-CNN con MobileNetV3-Large FPN** de torchvision (licencia BSD), preentrenado en COCO y con la cabeza reemplazada. Es pequeño, no depende de Ultralytics (AGPL-3.0) y su exportación a ONNX funciona. No se probaron alternativas: no hay números para compararlas.
-- Entrada al modelo: lado largo 960 px, lado corto mínimo 640. Aumentos: volteo horizontal y brillo/contraste leves.
+- Entrada al modelo: lado largo 1280 px, lado corto mínimo 853, configurables con `SABUESO_MIN` y `SABUESO_MAX` (el primer modelo usaba 640/960; hay que usar el mismo valor al evaluar y exportar). Aumentos: volteo horizontal y brillo/contraste leves.
 
 ## Datos
 
 | Fuente | Enlace | Licencia | Clases | Tamaño | Dominio | Decisión |
 | --- | --- | --- | --- | --- | --- | --- |
 | AerialYield-T2M (consultada el 2026-11-08) | <https://zenodo.org/records/22071809> | CC BY 4.0 (verificada en la API de Zenodo y en el `LICENSE`) | 6 etapas de madurez, cajas COCO | 677 imágenes, 14.303 instancias, 3,2 GB de imágenes | Invernadero comercial (Emiratos Árabes), 535 cuadros cercanos de teléfono y 142 de dron | **Usada** |
+| GROUNDBASED_WEED (consultada el 2026-11-16) | <https://doi.org/10.20350/digitalCSIC/17475> | ODbL 1.0 (leída en el `README.txt` oficial del propio ítem) | 5 especies de maleza, tomate y "no reconocida", cajas VOC/COCO/YOLO | 1.216 imágenes de 5184×3888, 20.991 instancias; 8,32 GB en dos ZIP | Campo abierto de tomate (Santa Amalia, Badajoz, España), cenital a 1–1,5 m | **Bloqueada**: el repositorio sirve un reto Anubis y no entrega los ZIP grandes (ver [Brechas](#brechas-de-datos)) |
 
 Cita: el registro pide citar el *Data Descriptor* de AerialYield-T2M (Azam, A., Khalifa University); revisa la referencia exacta en el registro de Zenodo.
 
-Las demás candidatas (Laboro Tomato, tomatOD, PlantDoc, PlantVillage, DeepWeeds, CWFID, GROUNDBASED_WEED, TomatoweedDet, TomatoMAP y otras) están en [`fuentes_datasets.md`](fuentes_datasets.md). Esa tabla la generó un worker de Codex y **solo AerialYield está verificado de nuevo por mí**. Todas quedaron descartadas por ahora por licencia no clara, falta de cajas o campos sin verificar.
+Las demás candidatas (Laboro Tomato, tomatOD, PlantDoc, PlantVillage, DeepWeeds, CWFID, GROUNDBASED_WEED, TomatoweedDet, TomatoMAP y otras) están en [`fuentes_datasets.md`](fuentes_datasets.md). Esa tabla la generó un worker de Codex y **solo AerialYield-T2M y GROUNDBASED_WEED están verificados de nuevo por mí**. Todas quedaron descartadas por ahora por licencia no clara, falta de cajas o campos sin verificar.
 
 ### Taxonomía
 
@@ -49,7 +50,7 @@ Se usan los splits oficiales del dataset: 477 / 105 / 95 imágenes (train / val 
 
 | Necesidad | Situación | Qué haría falta |
 | --- | --- | --- |
-| Maleza | Sin dataset con licencia verificada y cajas. GROUNDBASED_WEED (tomate, España) es el candidato más relevante, pero Digital.CSIC devuelve 502 y su licencia no se pudo leer | Reintentar o escribir a los autores; o capturar con el robot |
+| Maleza | GROUNDBASED_WEED tiene **licencia ODbL 1.0 verificada** y los archivos se localizaron con OAI-PMH, pero DIGITAL.CSIC responde con un reto Anubis y corta la descarga de los ZIP de 6,18 GB y 2,13 GB. Se intentó por HTTP (paralelo y secuencial, con rangos) y desde el navegador, sin éxito. `ml/preparar_maleza.py` está escrito y probado con datos sintéticos, pero **no se ejecutó sobre el dataset real** | Volver a intentar la descarga cuando el repositorio lo permita, o pedir los archivos a los autores; o capturar con el robot |
 | Hojas sanas/enfermas | PlantDoc tiene cajas pero derechos de imagen sin auditar | Dataset con licencia de imágenes clara |
 | Flor y plaga | Sin conjunto con cajas y licencia clara | Captura propia |
 | Dominio | Todo el entrenamiento es de un invernadero y de teléfono/dron, no del Go2 | Capturar y etiquetar un recorrido real: otra altura, luz y fondo |
@@ -72,28 +73,126 @@ md5sum dataset_images.zip   # ae1681d872276fa178c54f4d5740d9d9
 python -c "import zipfile; zipfile.ZipFile('dataset_detection_coco.zip').extractall('coco'); zipfile.ZipFile('splits.zip').extractall('splits')"
 cd ../..
 
-# 2. Preparar (reescala conservando la proporción y agrupa clases)
-python ml/preparar_datos.py --origen datos/aerialyield
+# 2. Preparar a 1280 (reescala conservando la proporción y agrupa clases)
+python ml/preparar_datos.py --origen datos/aerialyield --lado 1280 --salida datos/aerialyield/prep1280
 
-# 3. Entrenar (en CPU, unas 20 min por época, estimado a partir de la prueba de humo; en GPU no se midió)
-python ml/entrenar.py --datos datos/aerialyield/prep --salida datos/ml --epocas 20
-#    En GPU: --batch 8 --workers 4 (y más épocas, por ejemplo 40). Si se corta, repetir el mismo comando
-#    con --reanudar (continúa desde ultimo.pt; no cambies --epocas al reanudar).
+# 3. Entrenar el modelo entregado (80 épocas; aquí tardó 2 h 13 min compartiendo GPU)
+SABUESO_MIN=853 SABUESO_MAX=1280 python ml/entrenar.py --datos datos/aerialyield/prep1280 --salida datos/ml --epocas 80 --batch 8 --workers 4
+#    Si se corta, repetir el mismo comando con --reanudar: continúa desde ultimo.pt (no cambies --epocas al reanudar).
 
-# 4. Evaluar en test (mAP, precisión/recall/F1, matriz de confusión, latencia y desglose por fuente: teléfono y dron)
-python ml/evaluar.py --pesos datos/ml/mejor.pt --split test --salida datos/ml/test.json
+# 4. Evaluar en test (mAP, precisión/recall/F1, matriz de confusión, latencia y desglose por fuente)
+SABUESO_MIN=853 SABUESO_MAX=1280 python ml/evaluar.py --datos datos/aerialyield/prep1280 --pesos datos/ml/mejor.pt --split test --salida datos/ml/test.json
 
 # 5. Exportar y comprobar que ONNX coincide con PyTorch
-python ml/exportar.py --pesos datos/ml/mejor.pt --salida datos/ml/sabueso.onnx --imagen datos/aerialyield/prep/test/20260416_123459_000309.jpg
+SABUESO_MIN=853 SABUESO_MAX=1280 python ml/exportar.py --pesos datos/ml/mejor.pt --salida datos/ml/sabueso.onnx --imagen datos/aerialyield/prep1280/test/20260416_123459_000309.jpg
 ```
 
-Después copia `sabueso.onnx` y `sabueso.onnx.json` al dock en `~/Workspace/farmbot/datos/modelo/`.
+`SABUESO_MIN` y `SABUESO_MAX` tienen que ser los mismos al preparar, entrenar, evaluar y exportar: definen a qué tamaño se reescala la entrada. Dentro del `.onnx` ya quedan fijos, así que el dock no necesita esas variables.
+
+Para entregarlo, copia `sabueso.onnx` y `sabueso.onnx.json` a `ml/modelos/`: `scripts/subir_al_robot.sh` los lleva al dock (`~/Workspace/farmbot/datos/modelo/`).
 
 Prueba de humo (CPU, ~1 minuto): añade `--maximo 12 --epocas 2 --batch 2 --salida datos/ml_humo` al paso 3.
 
 Pruebas sin hardware (no necesitan datos ni modelo): `python -m pytest tests`.
 
 Para entrenar en otra PC con GPU y WSL, [`prompt_entrenamiento_gpu.md`](prompt_entrenamiento_gpu.md) es un prompt listo para un agente: instala WSL y PyTorch, descarga los datos, entrena, evalúa y exporta.
+
+### Maleza (segundo modelo, sin datos por ahora)
+
+El modelo de maleza es **otro modelo**, de una sola clase: AerialYield no anota maleza y GROUNDBASED_WEED no anota frutos, así que mezclarlos enseñaría que lo que no lleva caja es fondo. `SABUESO_CLASES=maleza` cambia `CLASES` en `comun.py`; **hay que exportarlo con el mismo valor en preparar, entrenar, evaluar y exportar**, o el `.onnx` no cargará en el dock.
+
+`ml/preparar_maleza.py` lee las anotaciones Pascal VOC, agrupa las 5 especies de maleza en `maleza`, descarta las imágenes con `NR` (no reconocida), conserva las de solo tomate como negativas y reparte 70/15/15 por bloques de 20 nombres consecutivos con semilla 42. Está probado con datos sintéticos, pero **nunca se ejecutó con el dataset real** porque la descarga está bloqueada.
+
+```bash
+SABUESO_CLASES=maleza python ml/preparar_maleza.py --origen datos/groundbased
+SABUESO_CLASES=maleza python ml/entrenar.py --datos datos/groundbased/prep --salida datos/ml_maleza --epocas 40 --batch 8 --workers 4
+SABUESO_CLASES=maleza python ml/evaluar.py --datos datos/groundbased/prep --pesos datos/ml_maleza/mejor.pt --split test --salida datos/ml_maleza/test.json
+SABUESO_CLASES=maleza python ml/exportar.py --pesos datos/ml_maleza/mejor.pt --salida datos/ml_maleza/sabueso_maleza.onnx --imagen <una imagen de test>
+```
+
+## Resultados del entrenamiento real (frutos)
+
+Entrenado el 2026-11-15 y 16 en esta PC: **NVIDIA GeForce RTX 5070 Laptop (8 GB de VRAM)**, driver 582.05, dentro de WSL2 (Ubuntu 26.04). Versiones: Python 3.14.4, torch 2.15.0+cu132, torchvision 0.29.2, onnxruntime 1.32.0, numpy 2.5.4, OpenCV 5.0.0. El modelo que se entrega usa **lado largo 1280** (`SABUESO_MIN=853 SABUESO_MAX=1280`); los comandos están en [Reproducir](#reproducir).
+
+`preparar_datos.py` no omitió ninguna imagen. A 1280 salen 477 / 105 / 95 imágenes y 10.042 / 1.936 / 2.202 cajas (a 960 eran 10.018 / 1.933 / 2.200: al haber más resolución se descartan menos cajas de menos de 4 px).
+
+Condiciones del modelo final: 80 épocas, batch 8, 4 procesos de carga, SGD con `lr` 0,01 y `CosineAnnealingLR`, AMP, semilla 42. Tiempo de pared **2 h 13 min**, compartiendo GPU con el experimento de 960 durante la primera mitad. La mejor época fue la **19**; después el val se queda en ~0,71, así que entrenar más no aporta. El modelo se elige por mAP@.5 en val, nunca por test.
+
+### Por qué 1280 y no 960
+
+| Experimento | Mejor época | mAP@.5 val | mAP val |
+| --- | --- | --- | --- |
+| 960 px, 40 épocas (primer modelo) | 29 | 0,654 | 0,403 |
+| 960 px, 80 épocas (cortado en la 53) | 30 | 0,658 | 0,401 |
+| **1280 px, 80 épocas (entregado)** | 19 | **0,724** | **0,471** |
+
+Doblar las épocas a 960 no cambió nada; subir la resolución sí. Encaja con el diagnóstico previo: el 51 % de las cajas de test son "small" (menos de 32² px) y el 44 % "medium" (32²–96²), así que el límite eran los frutos pequeños, no el calendario. A 1280 la mejor época también cae temprano (19), de modo que la ganancia viene de la resolución y no de entrenar más.
+
+### Curva
+
+| Época | Pérdida | mAP@.5 val | mAP val |
+| --- | --- | --- | --- |
+| 1 | 1,01 | 0,626 | 0,351 |
+| 5 | 0,616 | 0,701 | 0,447 |
+| 10 | 0,532 | 0,714 | 0,462 |
+| 19 | 0,455 | **0,724** | 0,471 |
+| 40 | 0,379 | 0,709 | 0,466 |
+| 80 | 0,326 | 0,709 | 0,465 |
+
+La pérdida baja hasta el final, pero el val se aplana desde la época ~5 y llega al máximo en la 19: **converge y no hay sobreajuste** (el val no cae), aunque la época 80 no mejora la 19.
+
+### Val (105 imágenes, `mejor.pt`)
+
+| Medida | Valor |
+| --- | --- |
+| mAP@[.5:.95] | 0,471 |
+| mAP@.5 | 0,724 |
+| AP@.5 `tomate_verde` | 0,694 |
+| AP@.5 `tomate_maduro` | 0,754 |
+| Precisión / recall / F1 `tomate_verde` | 0,749 / 0,673 / 0,709 |
+| Precisión / recall / F1 `tomate_maduro` | 0,709 / 0,717 / 0,713 |
+
+Matriz de confusión (filas real, columnas predicho [verde, maduro, fondo]): verde [1125, 12, 534]; maduro [15, 190, 60]; fondo [363, 66, –].
+
+### Test (95 imágenes)
+
+| Medida | Valor |
+| --- | --- |
+| mAP@[.5:.95] | 0,460 |
+| mAP@.5 | 0,731 |
+| AP@.5 `tomate_verde` | 0,614 |
+| AP@.5 `tomate_maduro` | 0,849 |
+| Precisión / recall / F1 `tomate_verde` | 0,629 / 0,607 / 0,618 |
+| Precisión / recall / F1 `tomate_maduro` | 0,803 / 0,799 / 0,801 |
+
+Matriz de confusión (mismo orden): verde [1213, 6, 779]; maduro [8, 163, 33]; fondo [706, 34, –].
+
+### Por fuente
+
+Las métricas globales mezclan dos dominios muy distintos. En val, 90 imágenes son de móvil y 15 de dron; en test, 60 y 35.
+
+| Split | Fuente | Imágenes | mAP@.5 | AP@.5 verde | AP@.5 maduro | F1 verde | F1 maduro |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| val | móvil | 90 | 0,772 | 0,782 | 0,763 | 0,795 | 0,724 |
+| val | dron | 15 | 0,448 | 0,505 | 0,391 | 0,546 | 0,182 |
+| test | móvil | 60 | 0,815 | 0,775 | 0,856 | 0,777 | 0,811 |
+| test | dron | 35 | 0,639 | 0,490 | 0,788 | 0,510 | 0,731 |
+
+El dron sigue siendo el punto débil (0,639 frente a 0,815), aunque mejoró mucho respecto al modelo de 960 (0,472). Su AP de `tomate_maduro` en val es ruido: hay **3 cajas maduras** en 15 imágenes de dron. En test hay **22 cajas** maduras de dron en 35 imágenes, así que ese 0,788 tampoco es una medida estable.
+
+### ONNX frente a PyTorch
+
+`exportar.py` sobre `20260416_123459_000309.jpg`: **31 detecciones** con puntaje ≥ 0,5 en PyTorch y **31** en ONNX Runtime, con diferencia máxima de cajas de **0,000 px**. Latencia ONNX en CPU de esta PC: **212 ms** por imagen de 720×1280 (con el modelo de 960 eran 161 ms a 540×960: +32 %). En la GPU de esta PC, PyTorch tarda 25,2 ms de media (p95 17,0; la primera imagen incluye el calentamiento). **Ninguna de estas cifras es la latencia del dock.**
+
+El `.onnx` entregado está versionado en [`modelos/`](modelos/) (73 MB) junto a sus clases y una ficha con los md5; el `.pt` no se versiona. Para probarlo sin PyTorch: `python ml/probar_onnx.py --modelo ml/modelos/sabueso.onnx --imagen foto.jpg`.
+
+### Límites de estos números
+
+- Un solo invernadero (Emiratos Árabes) y cámaras de teléfono y dron, no la del Go2: altura, ángulo, luz y fondo serán distintos.
+- En test el 37 % de las imágenes son de dron (35 de 95) frente al 19 % en train (92 de 477).
+- `tomate_maduro` tiene 204 cajas en test y solo 22 de ellas son de dron: su AP es ruidoso por fuente.
+- Las cajas de menos de 4 px se descartan; a 1280 se pierden menos que a 960, pero siguen fuera los frutos más pequeños.
+- El modelo de 1280 es más lento: si el dock no llega, el de 960 queda guardado en `frutos_anterior_960/` y rinde 0,637 de mAP@.5 en test.
 
 ## Resultados de la prueba de humo
 
@@ -119,16 +218,16 @@ Latencia, medida en un AMD Ryzen 7 7730U (CPU, sin GPU), por imagen de 540×960:
 
 ## Límites conocidos
 
-- No hay modelo entrenado en serio ni métricas reales; falta el entrenamiento en GPU.
+- Hay modelo de frutos entrenado y métricas reales (sección anterior), pero de un solo invernadero y con cámaras de teléfono y dron: falta medirlo en el dominio del Go2.
 - Los datos vienen de un solo invernadero, con teléfono y dron. Con el Go2 la altura, el ángulo y la luz serán distintos y la precisión puede bajar mucho.
 - Hay desbalance: tras agrupar, train tiene 8.475 cajas `tomate_verde` y 1.543 `tomate_maduro` (val 1.671 y 262; test 1.996 y 204). Con solo 204 maduros en test, el AP de esa clase será ruidoso. La proporción de dron en test (35 de 95 imágenes) es mayor que en train (92 de 477): por eso `evaluar.py` también reporta las métricas por fuente (`por_fuente`).
 - Las clases se evalúan por la agrupación de etapas; las etapas intermedias (Turning, Pink) son ambiguas incluso para una persona.
-- La compatibilidad de `onnxruntime` con Python 3.8 en la Jetson y el rendimiento allí no están verificados. Si no hay wheel disponible, alternativas: ejecutar el modelo en un equipo conectado, o exportar con un opset menor.
+- En el dock corre onnxruntime 1.18.1 solo en CPU (lo instala `scripts/preparar_dock.sh`), a unos 2 cuadros por segundo. Si hace falta más velocidad: onnxruntime-gpu para JetPack 5 o el modelo de 960 px.
 - El registro puede repetir el mismo fruto en cuadros seguidos (pendiente ya anotado en `src/recorrido`).
 
 ## Siguientes pasos
 
-1. Entrenar en la GPU (pasos 3 a 5), anotar las métricas reales de val y test y actualizar este README.
-2. Medir la latencia en el dock y decidir entre ONNX en el dock y un equipo externo.
+1. Reducir el desajuste de dominio: capturar y etiquetar un recorrido con el Go2 y reentrenar.
+2. Decidir si 0,46 s por cuadro en la CPU del dock alcanza para el recorrido o si se prueba la GPU de la Jetson.
 3. Resolver la licencia de un dataset de maleza en tomate, o capturar y etiquetar un recorrido con el Go2 (esto también cubre el desajuste de dominio).
 4. Con datos propios, reentrenar con las clases ampliadas y reservar recorridos completos para val y test.

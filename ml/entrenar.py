@@ -31,19 +31,19 @@ def main():
     p.add_argument("--salida", default="datos/ml")
     p.add_argument("--epocas", type=int, default=20)
     p.add_argument("--batch", type=int, default=4)
+    p.add_argument("--workers", type=int, default=0, help="procesos que leen y aumentan imágenes (0 = en el principal)")
     p.add_argument("--lr", type=float, default=0.01)
     p.add_argument("--semilla", type=int, default=42)
     p.add_argument("--dispositivo", default="auto")
-    p.add_argument("--workers", type=int, default=0, help="procesos que leen y aumentan imágenes (0 = en el principal)")
-    p.add_argument("--reanudar", action="store_true", help="continúa desde <salida>/ultimo.pt si existe")
     p.add_argument("--maximo", type=int, default=0, help="imágenes por split (prueba de humo)")
+    p.add_argument("--reanudar", action="store_true", help="continúa desde <salida>/ultimo.pt")
     p.add_argument("--sin-preentrenar", action="store_true")
     a = p.parse_args()
 
     random.seed(a.semilla); np.random.seed(a.semilla); torch.manual_seed(a.semilla)
     d = dispositivo_auto(a.dispositivo)
     os.makedirs(a.salida, exist_ok=True)
-    print("dispositivo:", d, torch.cuda.get_device_name(d) if d.type == "cuda" else "", flush=True)
+    print("dispositivo: %s %s" % (d, torch.cuda.get_device_name(d) if d.type == "cuda" else ""), flush=True)
 
     train = Conjunto(a.datos, "train", entrenamiento=True, maximo=a.maximo)
     val = Conjunto(a.datos, "val", maximo=a.maximo)
@@ -60,12 +60,18 @@ def main():
 
     mejor, historial, inicio = -1.0, [], 1
     ultimo = os.path.join(a.salida, "ultimo.pt")
-    if a.reanudar and os.path.exists(ultimo):
-        e = torch.load(ultimo, map_location=d)
-        modelo.load_state_dict(e["modelo"]); opt.load_state_dict(e["opt"])
-        plan.load_state_dict(e["plan"]); amp.load_state_dict(e["amp"])
-        mejor, historial, inicio = e["mejor"], e["historial"], e["epoca"] + 1
-        print("reanudando desde la época %d (mejor mAP50 val %.3f)" % (inicio, mejor), flush=True)
+    if a.reanudar:
+        if not os.path.exists(ultimo):
+            raise SystemExit("no existe %s: no hay nada que reanudar" % ultimo)
+        estado = torch.load(ultimo, map_location=d)
+        modelo.load_state_dict(estado["modelo"])
+        opt.load_state_dict(estado["optimizador"])
+        plan.load_state_dict(estado["planificador"])
+        amp.load_state_dict(estado["amp"])
+        inicio = estado["epoca"] + 1
+        mejor = estado["mejor"]
+        historial = estado["historial"]
+        print("reanudando en la época %d (mejor mAP50 val %.3f)" % (inicio, mejor), flush=True)
 
     for ep in range(inicio, a.epocas + 1):
         modelo.train()
@@ -98,7 +104,7 @@ def main():
             torch.save(modelo.state_dict(), os.path.join(a.salida, "mejor.pt"))
             with open(os.path.join(a.salida, "metricas_val.json"), "w") as f:
                 json.dump(r, f, indent=2, ensure_ascii=False)
-        torch.save({"modelo": modelo.state_dict(), "opt": opt.state_dict(), "plan": plan.state_dict(),
+        torch.save({"modelo": modelo.state_dict(), "optimizador": opt.state_dict(), "planificador": plan.state_dict(),
                     "amp": amp.state_dict(), "epoca": ep, "mejor": mejor, "historial": historial}, ultimo)
         with open(os.path.join(a.salida, "historial.json"), "w") as f:
             json.dump({"argumentos": vars(a), "clases": CLASES, "historial": historial}, f, indent=2)

@@ -4,7 +4,6 @@
 """
 import argparse
 import contextlib
-import copy
 import io
 import json
 import os
@@ -108,6 +107,16 @@ def prf(m):
     return r
 
 
+class Vista:
+    """Vista mínima de un subconjunto de imágenes para reutilizar mapa() y confusion()."""
+
+    def __init__(self, items):
+        self.items = items
+
+    def __len__(self):
+        return len(self.items)
+
+
 def _metricas(conjunto, preds, umbral):
     m = confusion(conjunto, preds, umbral)
     return {"imagenes": len(conjunto), **mapa(conjunto, preds), "por_clase": prf(m),
@@ -115,27 +124,21 @@ def _metricas(conjunto, preds, umbral):
 
 
 def por_fuente(conjunto, preds, umbral=0.5):
-    """Mismas métricas separadas por fuente de imagen (mobile o drone), si hay más de una."""
-    fuentes = sorted({it["fuente"] for it in conjunto.items})
-    if len(fuentes) < 2:
-        return {}
-    r = {}
-    for f in fuentes:
-        idx = [i for i, it in enumerate(conjunto.items) if it["fuente"] == f]
-        sub = copy.copy(conjunto)
-        sub.items = [conjunto.items[i] for i in idx]
-        r[f] = _metricas(sub, [preds[i] for i in idx], umbral)
-    return r
+    """Mismas métricas separadas por fuente (mobile/drone): el dominio cambia mucho entre ambas."""
+    salida = {}
+    for fuente in sorted({it["fuente"] for it in conjunto.items}):
+        idx = [i for i, it in enumerate(conjunto.items) if it["fuente"] == fuente]
+        vista = Vista([conjunto.items[i] for i in idx])
+        salida[fuente] = _metricas(vista, [preds[i] for i in idx], umbral)
+    return salida
 
 
-def evaluar(modelo, conjunto, dispositivo, umbral=0.5, fuentes=False):
+def evaluar(modelo, conjunto, dispositivo, umbral=0.5):
     preds, tiempos = predecir(modelo, conjunto, dispositivo)
-    r = {"umbral": umbral, **_metricas(conjunto, preds, umbral),
-         "latencia_ms": {"media": round(float(np.mean(tiempos)), 1), "p95": round(float(np.percentile(tiempos, 95)), 1),
-                         "dispositivo": str(dispositivo)}}
-    if fuentes:
-        r["por_fuente"] = por_fuente(conjunto, preds, umbral)
-    return r
+    return {"umbral": umbral, **_metricas(conjunto, preds, umbral),
+            "por_fuente": por_fuente(conjunto, preds, umbral),
+            "latencia_ms": {"media": round(float(np.mean(tiempos)), 1), "p95": round(float(np.percentile(tiempos, 95)), 1),
+                            "dispositivo": str(dispositivo)}}
 
 
 def main():
@@ -151,7 +154,7 @@ def main():
     d = dispositivo_auto(a.dispositivo)
     modelo = crear_modelo(preentrenado=False)
     modelo.load_state_dict(torch.load(a.pesos, map_location="cpu"))
-    r = evaluar(modelo.to(d), Conjunto(a.datos, a.split, maximo=a.maximo), d, a.umbral, fuentes=True)
+    r = evaluar(modelo.to(d), Conjunto(a.datos, a.split, maximo=a.maximo), d, a.umbral)
     texto = json.dumps(r, indent=2, ensure_ascii=False)
     print(texto)
     if a.salida:

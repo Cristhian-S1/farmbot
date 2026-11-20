@@ -147,7 +147,7 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
 def main():
     with open(ESTRUCTURA) as f:
         almacenamiento = Almacenamiento(DATOS_DIR, json.load(f))
-    control = ControlRecorrido(almacenamiento, os.path.abspath(SRC_DIR), python_robot(),
+    control = ControlRecorrido(almacenamiento, os.path.abspath(SRC_DIR), python_robot(SRC_DIR),
                                "http://127.0.0.1:%d" % PUERTO, DATOS_DIR)
     crear_app(almacenamiento, control).run(host=HOST, port=PUERTO, threaded=True)
 

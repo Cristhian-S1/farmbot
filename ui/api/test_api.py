@@ -8,7 +8,7 @@ import unittest
 
 from almacenamiento import Almacenamiento
 from app import crear_app
-from control import ControlRecorrido
+from control import ControlRecorrido, python_robot
 
 ESTRUCTURA = {"sector": "Invernadero A", "predio": "Pampa Concordia", "hileras": 2, "zonas_por_hilera": 3}
 FOTO = base64.b64encode(b"\xff\xd8\xff\xd9").decode()
@@ -152,6 +152,40 @@ class PruebasControl(BaseApi):
         recorridos = self.cliente.get("/api/recorridos").get_json()
         self.assertEqual(recorridos[0]["estado"], "completado")
         self.assertEqual(recorridos[0]["capturas"], 1)
+
+
+class PruebasPythonRobot(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.src = os.path.join(self.tmp.name, "src")
+        os.makedirs(self.src)
+        self.antes = os.environ.pop("SABUESO_PYTHON_ROBOT", None)
+
+    def tearDown(self):
+        os.environ.pop("SABUESO_PYTHON_ROBOT", None)
+        if self.antes is not None:
+            os.environ["SABUESO_PYTHON_ROBOT"] = self.antes
+        self.tmp.cleanup()
+
+    def crear_venv(self):
+        bin_dir = os.path.join(self.tmp.name, ".venv", "Scripts" if sys.platform == "win32" else "bin")
+        os.makedirs(bin_dir)
+        ruta = os.path.join(bin_dir, "python.exe" if sys.platform == "win32" else "python")
+        open(ruta, "w").close()
+        return os.path.normpath(ruta)
+
+    def test_usa_el_venv_del_repositorio(self):
+        venv = self.crear_venv()
+        self.assertEqual(python_robot(self.src), venv)
+
+    def test_sin_venv_usa_el_del_sistema(self):
+        esperado = "python3" if sys.platform != "win32" else sys.executable
+        self.assertEqual(python_robot(self.src), esperado)
+
+    def test_la_variable_tiene_prioridad(self):
+        self.crear_venv()
+        os.environ["SABUESO_PYTHON_ROBOT"] = "/opt/otro/python"
+        self.assertEqual(python_robot(self.src), "/opt/otro/python")
 
 
 if __name__ == "__main__":
