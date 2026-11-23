@@ -27,6 +27,8 @@ UMBRAL_DETECCION = float(os.environ.get("SABUESO_UMBRAL", "0.5"))
 # dock, 5 análisis son unos 2,5 s.
 SEGUIMIENTO_MIN_GOLPES = int(os.environ.get("SABUESO_SEGUIMIENTO_MIN_GOLPES", "2"))
 SEGUIMIENTO_MAX_PERDIDOS = int(os.environ.get("SABUESO_SEGUIMIENTO_MAX_PERDIDOS", "5"))
+# Compensar el movimiento global de la cámara entre análisis (correlación de fase).
+SEGUIMIENTO_CMC = os.environ.get("SABUESO_SEGUIMIENTO_CMC", "1") != "0"
 
 # Transmisión en vivo de la cámara (python3 -m transmision).
 TRANSMISION_PUERTO = 8080

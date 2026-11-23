@@ -41,6 +41,8 @@ SABUESO_UI_URL=http://<equipo-de-ui>:5000 ../.venv/bin/python -m recorrido --hil
 
 Cada captura es una foto (sin cajas dibujadas) con todas sus detecciones, cada una con su número de seguimiento. Solo se envía una captura cuando aparece un fruto nuevo; si no aparece ninguno, igual se envía una captura cada `CAPTURA_ZONA_S` segundos para marcar la zona como observada. `Ctrl+C` o "Detener recorrido" lo terminan y se avisa a la web. Las capturas que no se pudieron enviar quedan en `~/Workspace/farmbot/datos/pendientes/` y se reenvían en el siguiente envío.
 
+El rastreador asocia con asignación húngara (no voraz), rechaza cajas de tamaño muy distinto, permite que una detección de baja confianza solo actualice pistas existentes y compensa el movimiento global de la cámara con correlación de fase (`SABUESO_SEGUIMIENTO_CMC=0` lo desactiva).
+
 ## Transmisión en vivo
 
 En el dock, en otra terminal (puede correr junto a un recorrido):

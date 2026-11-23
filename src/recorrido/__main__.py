@@ -31,7 +31,7 @@ import config
 from camara import CamaraFrontal
 from deteccion import Detector
 from registro import ClienteRegistro
-from seguimiento import Rastreador
+from seguimiento import Rastreador, estimar_desplazamiento
 
 
 def crear_captura(recorrido_id, detector, detecciones, cuadro, hilera, zona):
@@ -69,6 +69,7 @@ def main():
     estado = "incompleto"
     ultima_marca = 0.0
     ultima_captura = 0.0
+    anterior = None
     try:
         while True:
             cuadro, marca = camara.ultimo_cuadro()
@@ -76,7 +77,11 @@ def main():
                 time.sleep(0.01)
                 continue
             ultima_marca = marca
-            seguidos = rastreador.actualizar(detector.detectar(cuadro))
+            desplazamiento = (0.0, 0.0)
+            if config.SEGUIMIENTO_CMC and anterior is not None:
+                desplazamiento, _ = estimar_desplazamiento(anterior, cuadro)
+            anterior = cuadro.copy()
+            seguidos = rastreador.actualizar(detector.detectar(cuadro), desplazamiento)
             nuevos = [s for s in seguidos if s.nuevo]
             if not nuevos and time.monotonic() - ultima_captura < config.CAPTURA_ZONA_S:
                 continue

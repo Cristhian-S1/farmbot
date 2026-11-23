@@ -26,6 +26,7 @@ import cv2
 
 import config
 from camara import CamaraFrontal
+from seguimiento import Rastreador, estimar_desplazamiento
 
 # Si no llega un cuadro nuevo en este tiempo, se informa que no hay video.
 SIN_VIDEO_S = 3.0
@@ -65,6 +66,8 @@ class Seguimiento:
         self._lock = threading.Lock()
         self._rastreador = None
         self._seguidos = []
+        self._anterior = None
+        self._desplazamiento = (0.0, 0.0)
         self._ultimo_uso = 0.0
         self._fps = 0.0
         self._reiniciar = False
@@ -72,8 +75,6 @@ class Seguimiento:
         threading.Thread(target=self._bucle, daemon=True).start()
 
     def _nuevo_rastreador(self):
-        from seguimiento import Rastreador
-
         return Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS)
 
     def usar(self):
@@ -92,6 +93,8 @@ class Seguimiento:
                 # Al volver a mirar se empieza de nuevo: las pistas viejas ya no sirven.
                 with self._lock:
                     self._rastreador, self._seguidos, self._fps = None, [], 0.0
+                    self._anterior = None
+                    self._desplazamiento = (0.0, 0.0)
                 time.sleep(0.2)
                 continue
             if self._detector is None:
@@ -111,7 +114,13 @@ class Seguimiento:
             with self._lock:
                 if self._rastreador is None or self._reiniciar:
                     self._rastreador, self._reiniciar = self._nuevo_rastreador(), False
-                self._seguidos = self._rastreador.actualizar(detecciones)
+                    self._anterior = None
+                desplazamiento = (0.0, 0.0)
+                if config.SEGUIMIENTO_CMC and self._anterior is not None:
+                    desplazamiento, _ = estimar_desplazamiento(self._anterior, cuadro)
+                self._desplazamiento = desplazamiento
+                self._anterior = cuadro.copy()
+                self._seguidos = self._rastreador.actualizar(detecciones, desplazamiento)
                 duracion = max(time.monotonic() - inicio, 1e-3)
                 self._fps = 1.0 / duracion if not self._fps else 0.8 * self._fps + 0.2 / duracion
 
@@ -138,6 +147,7 @@ class Seguimiento:
                 "a_la_vista": len(self._seguidos),
                 "total": r.total if r else 0,
                 "conteo": r.conteo() if r else {},
+                "desplazamiento": [round(self._desplazamiento[0], 1), round(self._desplazamiento[1], 1)],
             }
 
 
