@@ -50,13 +50,19 @@ def _coco_gt(conjunto):
     return gt
 
 
+# Rangos de área de COCO (px²): small <32², medium 32²-96², large >96².
+TAMANOS = (("all", 0.0, 1e10), ("small", 0.0, 32 ** 2), ("medium", 32 ** 2, 96 ** 2), ("large", 96 ** 2, 1e10))
+
+
 def mapa(conjunto, preds):
-    """mAP@[.5:.95], mAP@.5 y AP@.5 por clase con pycocotools."""
+    """mAP@[.5:.95], mAP@.5, AP@.5 por clase y AP por tamaño (COCO) con pycocotools."""
     gt = _coco_gt(conjunto)
     dets = [{"image_id": i, "category_id": int(l), "score": float(s), "bbox": [float(b[0]), float(b[1]), float(b[2] - b[0]), float(b[3] - b[1])]}
             for i, p in enumerate(preds) for b, l, s in zip(p["boxes"], p["labels"], p["scores"])]
     if not dets:
-        return {"mAP": 0.0, "mAP50": 0.0, "AP50_por_clase": {n: 0.0 for n in CLASES}}
+        vacio = {"AP": None, "AP50": None, "AP75": None}
+        return {"mAP": 0.0, "mAP50": 0.0, "AP50_por_clase": {n: 0.0 for n in CLASES},
+                "AP_por_tamano": {n: dict(vacio) for n, _, _ in TAMANOS}}
     with contextlib.redirect_stdout(io.StringIO()):
         ev = COCOeval(gt, gt.loadRes(dets), "bbox")
         ev.evaluate(); ev.accumulate(); ev.summarize()
@@ -64,7 +70,42 @@ def mapa(conjunto, preds):
     for k, n in enumerate(CLASES):
         p = ev.eval["precision"][0, :, k, 0, 2]
         ap50[n] = float(np.mean(p[p > -1])) if (p > -1).any() else 0.0
-    return {"mAP": float(ev.stats[0]), "mAP50": float(ev.stats[1]), "AP50_por_clase": ap50}
+    return {"mAP": float(ev.stats[0]), "mAP50": float(ev.stats[1]), "AP50_por_clase": ap50,
+            "AP_por_tamano": _ap_por_tamano(ev)}
+
+
+def _ap_por_tamano(ev):
+    """AP/AP50/AP75 por rango de tamaño reutilizando la evaluación ya acumulada."""
+    precision = ev.eval["precision"]  # [T, R, K, A, M]
+    r = {}
+    for area, (nombre, _, _) in enumerate(TAMANOS):
+        valores = {}
+        for etiqueta, iou in (("AP", None), ("AP50", 0.5), ("AP75", 0.75)):
+            p = precision[:, :, :, area, -1]  # maxDets=100
+            if iou is not None:
+                t = int(np.argmin(np.abs(ev.params.iouThrs - iou)))
+                p = p[t:t + 1]
+            p = p[p > -1]
+            valores[etiqueta] = float(np.mean(p)) if p.size else None
+        r[nombre] = valores
+    return r
+
+
+def cajas_por_tamano(conjunto):
+    """Cajas reales por rango de tamaño de COCO, para interpretar el AP small/medium/large."""
+    r = {"total": 0, "small": 0, "medium": 0, "large": 0}
+    for it in conjunto.items:
+        for c in it["cajas"]:
+            area = (c[2] - c[0]) * (c[3] - c[1])
+            r["total"] += 1
+            r["small" if area < 32 ** 2 else "medium" if area < 96 ** 2 else "large"] += 1
+    return r
+
+
+def sesion(archivo):
+    """Sesión de captura a partir del nombre: `20260416_123459_000309.jpg` → `20260416_123459`."""
+    raiz = os.path.splitext(os.path.basename(archivo))[0]
+    return raiz.rsplit("_", 1)[0] if "_" in raiz else raiz
 
 
 def confusion(conjunto, preds, umbral=0.5, iou=0.5):
@@ -120,6 +161,7 @@ class Vista:
 def _metricas(conjunto, preds, umbral):
     m = confusion(conjunto, preds, umbral)
     return {"imagenes": len(conjunto), **mapa(conjunto, preds), "por_clase": prf(m),
+            "cajas_por_tamano": cajas_por_tamano(conjunto),
             "confusion": {"filas_real_columnas_predicho": CLASES + ["fondo"], "matriz": m.tolist()}}
 
 
@@ -133,10 +175,21 @@ def por_fuente(conjunto, preds, umbral=0.5):
     return salida
 
 
+def por_sesion(conjunto, preds, umbral=0.5):
+    """Mismas métricas por sesión de captura (prefijo del nombre): revela si el test es optimista."""
+    salida = {}
+    for nombre in sorted({sesion(it["archivo"]) for it in conjunto.items}):
+        idx = [i for i, it in enumerate(conjunto.items) if sesion(it["archivo"]) == nombre]
+        vista = Vista([conjunto.items[i] for i in idx])
+        salida[nombre] = _metricas(vista, [preds[i] for i in idx], umbral)
+    return salida
+
+
 def evaluar(modelo, conjunto, dispositivo, umbral=0.5):
     preds, tiempos = predecir(modelo, conjunto, dispositivo)
     return {"umbral": umbral, **_metricas(conjunto, preds, umbral),
             "por_fuente": por_fuente(conjunto, preds, umbral),
+            "por_sesion": por_sesion(conjunto, preds, umbral),
             "latencia_ms": {"media": round(float(np.mean(tiempos)), 1), "p95": round(float(np.percentile(tiempos, 95)), 1),
                             "dispositivo": str(dispositivo)}}
 

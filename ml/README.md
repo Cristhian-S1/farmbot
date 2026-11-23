@@ -79,6 +79,7 @@ python ml/preparar_datos.py --origen datos/aerialyield --lado 1280 --salida dato
 # 3. Entrenar el modelo entregado (80 épocas; aquí tardó 2 h 13 min compartiendo GPU)
 SABUESO_MIN=853 SABUESO_MAX=1280 python ml/entrenar.py --datos datos/aerialyield/prep1280 --salida datos/ml --epocas 80 --batch 8 --workers 4
 #    Si se corta, repetir el mismo comando con --reanudar: continúa desde ultimo.pt (no cambies --epocas al reanudar).
+#    --ema 0.999 prueba también la media móvil de pesos y guarda la mejor de las dos en mejor.pt.
 
 # 4. Evaluar en test (mAP, precisión/recall/F1, matriz de confusión, latencia y desglose por fuente)
 SABUESO_MIN=853 SABUESO_MAX=1280 python ml/evaluar.py --datos datos/aerialyield/prep1280 --pesos datos/ml/mejor.pt --split test --salida datos/ml/test.json
@@ -88,6 +89,8 @@ SABUESO_MIN=853 SABUESO_MAX=1280 python ml/exportar.py --pesos datos/ml/mejor.pt
 ```
 
 `SABUESO_MIN` y `SABUESO_MAX` tienen que ser los mismos al preparar, entrenar, evaluar y exportar: definen a qué tamaño se reescala la entrada. Dentro del `.onnx` ya quedan fijos, así que el dock no necesita esas variables.
+
+`SABUESO_P3=1` activa un FPN con P3/P4/P5/P6 y anclas de 16–128 px para frutos pequeños; el modelo por defecto mantiene los dos niveles actuales para que los pesos entregados sigan cargando. Hay que usar el mismo valor en entrenar, evaluar y exportar, y **un checkpoint P3 no carga en el modelo de dos niveles** (ni al revés). La evaluación agrega `AP_por_tamano` (small/medium/large, COCO), `cajas_por_tamano` y `por_sesion`; los resultados del modelo actual no cambian.
 
 Para entregarlo, copia `sabueso.onnx` y `sabueso.onnx.json` a `ml/modelos/`: `scripts/subir_al_robot.sh` los lleva al dock (`~/Workspace/farmbot/datos/modelo/`).
 

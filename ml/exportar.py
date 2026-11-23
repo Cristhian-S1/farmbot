@@ -15,7 +15,7 @@ import numpy as np
 import onnxruntime as ort
 import torch
 
-from comun import CLASES, crear_modelo
+from comun import CLASES, P3, TAM_MAX, TAM_MIN, crear_modelo
 
 
 class Envoltura(torch.nn.Module):
@@ -48,7 +48,8 @@ def main():
                           "imagen": {1: "alto", 2: "ancho"}, "cajas": {0: "n"}, "etiquetas": {0: "n"}, "puntajes": {0: "n"}},
                       dynamo=False)
     with open(a.salida + ".json", "w") as f:
-        json.dump({"clases": CLASES, "entrada": "RGB float32 0-1 CHW", "etiquetas_base": 1}, f, ensure_ascii=False)
+        json.dump({"clases": CLASES, "entrada": "RGB float32 0-1 CHW", "etiquetas_base": 1,
+                   "p3": P3, "tam_min": TAM_MIN, "tam_max": TAM_MAX}, f, ensure_ascii=False)
 
     with torch.no_grad():
         ref = envoltura(x)

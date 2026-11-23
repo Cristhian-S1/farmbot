@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 import torch
 
-from comun import CLASES, Conjunto, agrupar, crear_modelo, dispositivo_auto
+from comun import CLASES, EMA, P3, Conjunto, agrupar, crear_modelo, dispositivo_auto
 from evaluar import evaluar
 
 # Iteraciones de calentamiento lineal del learning rate al inicio de la primera época (como
@@ -37,6 +37,7 @@ def main():
     p.add_argument("--dispositivo", default="auto")
     p.add_argument("--maximo", type=int, default=0, help="imágenes por split (prueba de humo)")
     p.add_argument("--reanudar", action="store_true", help="continúa desde <salida>/ultimo.pt")
+    p.add_argument("--ema", type=float, default=0.0, help="decaimiento de la media móvil de pesos (0 = desactivada; 0,999 típico)")
     p.add_argument("--sin-preentrenar", action="store_true")
     a = p.parse_args()
 
@@ -52,6 +53,7 @@ def main():
         persistent_workers=a.workers > 0, worker_init_fn=_iniciar_worker)
 
     modelo = crear_modelo(preentrenado=not a.sin_preentrenar).to(d)
+    ema = EMA(modelo, a.ema) if a.ema else None
     params = [q for q in modelo.parameters() if q.requires_grad]
     opt = torch.optim.SGD(params, lr=a.lr, momentum=0.9, weight_decay=1e-4)
     plan = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(a.epocas, 1))
@@ -71,6 +73,8 @@ def main():
         inicio = estado["epoca"] + 1
         mejor = estado["mejor"]
         historial = estado["historial"]
+        if ema is not None and estado.get("ema") is not None:
+            ema.modelo.load_state_dict(estado["ema"])
         print("reanudando en la época %d (mejor mAP50 val %.3f)" % (inicio, mejor), flush=True)
 
     for ep in range(inicio, a.epocas + 1):
@@ -97,17 +101,27 @@ def main():
             perdidas.append(float(perdida.detach()))
         plan.step()
         r = evaluar(modelo, val, d)
-        historial.append({"epoca": ep, "perdida": round(float(np.mean(perdidas)), 4), "mAP50_val": r["mAP50"], "mAP_val": r["mAP"]})
+        registro = {"epoca": ep, "perdida": round(float(np.mean(perdidas)), 4),
+                    "mAP50_val": r["mAP50"], "mAP_val": r["mAP"]}
+        elegido, r_elegido = modelo, r
+        if ema is not None:
+            ema.actualizar(modelo)
+            r_ema = evaluar(ema.modelo, val, d)
+            registro["mAP50_val_ema"], registro["mAP_val_ema"] = r_ema["mAP50"], r_ema["mAP"]
+            if r_ema["mAP50"] > r["mAP50"]:
+                elegido, r_elegido = ema.modelo, r_ema
+        historial.append(registro)
         print(historial[-1], flush=True)
-        if r["mAP50"] > mejor:
-            mejor = r["mAP50"]
-            torch.save(modelo.state_dict(), os.path.join(a.salida, "mejor.pt"))
+        if r_elegido["mAP50"] > mejor:
+            mejor = r_elegido["mAP50"]
+            torch.save(elegido.state_dict(), os.path.join(a.salida, "mejor.pt"))
             with open(os.path.join(a.salida, "metricas_val.json"), "w") as f:
-                json.dump(r, f, indent=2, ensure_ascii=False)
+                json.dump(r_elegido, f, indent=2, ensure_ascii=False)
         torch.save({"modelo": modelo.state_dict(), "optimizador": opt.state_dict(), "planificador": plan.state_dict(),
-                    "amp": amp.state_dict(), "epoca": ep, "mejor": mejor, "historial": historial}, ultimo)
+                    "amp": amp.state_dict(), "ema": ema.modelo.state_dict() if ema is not None else None,
+                    "epoca": ep, "mejor": mejor, "historial": historial}, ultimo)
         with open(os.path.join(a.salida, "historial.json"), "w") as f:
-            json.dump({"argumentos": vars(a), "clases": CLASES, "historial": historial}, f, indent=2)
+            json.dump({"argumentos": vars(a), "clases": CLASES, "p3": P3, "historial": historial}, f, indent=2)
     print("mejor mAP50 val: %.3f -> %s" % (mejor, os.path.join(a.salida, "mejor.pt")))
 
 
