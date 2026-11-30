@@ -60,11 +60,12 @@ def main():
     args = parser.parse_args()
 
     recorrido_id = args.id or datetime.now().strftime("%Y%m%d-%H%M%S")
-    camara = CamaraFrontal(config.CAMARA_INTERFAZ, config.CAMARA_GRUPO, config.CAMARA_PUERTO).iniciar()
     detector = Detector()
+    camara = CamaraFrontal(config.CAMARA_INTERFAZ, config.CAMARA_GRUPO, config.CAMARA_PUERTO).iniciar()
     rastreador = Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS)
     cliente = ClienteRegistro(config.UI_URL, config.PENDIENTES_DIR)
     print("recorrido %s iniciado, registrando en %s" % (recorrido_id, config.UI_URL), flush=True)
+    print("detector %s (%s): %s" % (detector.nombre, detector.backend, detector.proveedores), flush=True)
 
     estado = "incompleto"
     ultima_marca = 0.0

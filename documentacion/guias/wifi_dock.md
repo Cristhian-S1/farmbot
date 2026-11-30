@@ -1,6 +1,6 @@
 # Wi-Fi en el dock del Go2
 
-**Estado:** configuración verificada el 19/11/2026 sobre el dock `192.168.123.18`, con acceso SSH por Ethernet y por Wi-Fi. Este documento describe lo que se instaló, cómo agregar otra red y qué falta para que el robot emita su propia red en el huerto.
+**Estado:** configuración verificada el 19/11/2026 sobre el dock `192.168.123.18`, con acceso SSH por Ethernet y por Wi-Fi. Las direcciones de esta guía corresponden al laboratorio. Para el huerto, consulte la [operación sin Internet con un router Wi‑Fi](operacion_campo.md).
 
 ## 1. Resumen
 
@@ -82,7 +82,7 @@ Los scripts del repositorio aceptan `usuario@ip`. Con el dock en Wi-Fi:
 
 ```bash
 scripts/subir_al_robot.sh unitree@192.168.71.199
-scripts/iniciar_en_robot.sh unitree@192.168.71.199
+scripts/iniciar_en_robot.sh unitree@192.168.71.199 iniciar cpu
 ```
 
 La web queda en `http://192.168.71.199:5000`. `iniciar_en_robot.sh` muestra la URL con la IP usada para conectarse, así que no depende de `192.168.123.18`. Si el dock todavía no tiene el `.venv`, ejecute primero:
@@ -95,7 +95,7 @@ Esto permite trabajar sin el cable Ethernet; el puerto `.18` sigue existiendo pa
 
 ## 5. Agregar otra red Wi-Fi
 
-Se agregó el script [`dock_conectar_wifi.sh`](../../scripts/red/dock_conectar_wifi.sh). Crea o reemplaza un perfil de NetworkManager, pide la contraseña por terminal y deja el perfil con `autoconnect`.
+El script [`dock_conectar_wifi.sh`](../../scripts/red/dock_conectar_wifi.sh) crea un perfil de NetworkManager con nombre nuevo, pide la contraseña por terminal y activa `autoconnect` tras la conexión.
 
 ### 5.1. Uso
 
@@ -124,6 +124,7 @@ sudo bash ~/dock_conectar_wifi.sh --name mi-red --delete
 - `--password`: contraseña; si se omite, se pide por terminal. Evite usarla en shells compartidos porque queda en el historial y en la lista de procesos.
 - `--iface`: interfaz Wi-Fi, por defecto `wlan0`.
 - `--name`: nombre del perfil, por defecto `sabueso-wifi`.
+- `--solo-local`: conserva DHCP y evita instalar ruta por defecto y DNS desde esa Wi‑Fi. Úselo cuando el AP quede sin WAN.
 - `--delete`: elimina el perfil indicado.
 
 Si tu copia del script no tiene permiso de ejecución, usa `bash` (como en los ejemplos) o ejecuta `chmod +x ~/dock_conectar_wifi.sh`.
@@ -138,16 +139,9 @@ Para el huerto, el hotspot debe estar en **2.4 GHz**; si el teléfono lo configu
 
 El adaptador actual **no puede hacer AP**. Para que el dock emita una red propia hay tres caminos:
 
-### 6.1. Router de viaje conectado a `eth0` (recomendado para el huerto)
+### 6.1. Router de viaje
 
-Un router portátil conectado al `eth0` del dock emite Wi-Fi 2.4/5 GHz y el notebook se conecta a él. Ventajas:
-
-- No depende del driver Wi-Fi del Jetson.
-- No requiere `hostapd` ni cambiar el adaptador actual.
-- Mantiene `eth0` y la IP `192.168.123.18` para la red interna del robot.
-- Permite seguir usando la VM con un cable corto al router, si se necesita el puente Ethernet.
-
-Hay que configurar la LAN del router para que no choque con `192.168.123.0/24`. Una opción es usar otra subred en la LAN del router y una ruta/NAT hacia `192.168.123.0/24`; otra es asignar al router una IP libre de esa red, por ejemplo `192.168.123.2`, y dejar el DHCP en un rango que no incluya `.18` ni `.161`. La configuración exacta depende del modelo.
+Configure el router para que emita un SSID de 2,4 GHz. Conecte el notebook y el dock por Wi‑Fi a su LAN. Esta es la opción recomendada en la [guía de campo](operacion_campo.md). Una conexión al dock con cable corto queda como alternativa condicionada al aislamiento de la red interna del Go2.
 
 ### 6.2. Adaptador USB con AP real
 
@@ -160,7 +154,7 @@ La implementación sería `hostapd` + `dnsmasq` + una unidad systemd:
 
 - AP en `wlan0` con IP `10.42.0.1/24`.
 - DHCP para los clientes.
-- `ip_forward=1` y NAT/MASQUERADE de `10.42.0.0/24` hacia `eth0`.
+- SSH, Flask y MJPEG pueden atender a los clientes en la IP del AP del dock directamente.
 - **No** poner `eth0` en un puente con `wlan0`: el `cyclonedds.xml` y la comunicación con `.161` usan `eth0`, y un puente cambiaría ese camino.
 - Contraseña WPA2 fuera del repositorio, en un archivo root-only o en el perfil de NetworkManager.
 
@@ -168,7 +162,7 @@ Antes de comprar, conviene probar el modelo exacto en el dock y confirmar que el
 
 ### 6.3. Hotspot 2.4 GHz + adaptador actual
 
-Es la opción más simple y ya está probada: el teléfono o el notebook crea un hotspot 2.4 GHz y el dock se conecta como STA. Depende de que el hotspot esté encendido y de que su SSID/contraseña estén configurados.
+El teléfono o el notebook puede emitir un hotspot de 2,4 GHz y el dock se conecta como STA. En el laboratorio se comprobó STA con la red existente. Verifique el hotspot específico con datos apagados, con ambos equipos conectados y después de un reinicio.
 
 ## 7. Verificación
 

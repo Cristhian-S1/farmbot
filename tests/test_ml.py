@@ -49,6 +49,14 @@ def test_mapa_es_perfecto_con_predicciones_exactas(tmp_path):
     assert mapa(c, [pred([], [], [])])["mAP50"] == 0.0
 
 
+def test_confusion_busca_la_mejor_prediccion_que_sigue_libre(tmp_path):
+    items = [{"archivo": "a.jpg", "ancho": 100, "alto": 100, "fuente": "mobile",
+              "cajas": [[0, 0, 20, 20], [3, 0, 23, 20]], "etiquetas": [1, 1]}]
+    c = conjunto(tmp_path, items)
+    p = [pred([[0, 0, 20, 20], [7, 0, 27, 20]], [1, 1], [0.9, 0.8])]
+    assert confusion(c, p).tolist() == [[2, 0, 0], [0, 0, 0], [0, 0, 0]]
+
+
 def test_conjunto_voltea_y_entrega_cajas_validas(tmp_path):
     items = [{"archivo": "a.jpg", "ancho": 100, "alto": 60, "fuente": "mobile", "cajas": [[10, 10, 30, 40]], "etiquetas": [1]}]
     c = conjunto(tmp_path, items)

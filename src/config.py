@@ -21,6 +21,7 @@ CAPTURA_ZONA_S = 10
 # Modelo de detección ONNX (ml/exportar.py) y puntaje mínimo para registrar un hallazgo.
 MODELO_RUTA = os.path.expanduser(os.environ.get("SABUESO_MODELO", os.path.join(DATOS_DIR, "modelo", "sabueso.onnx")))
 UMBRAL_DETECCION = float(os.environ.get("SABUESO_UMBRAL", "0.5"))
+BACKEND_DETECCION = os.environ.get("SABUESO_BACKEND", "cpu")
 
 # Seguimiento de frutos entre cuadros (src/seguimiento): detecciones para confirmar un
 # fruto y análisis seguidos sin verlo antes de olvidarlo. Con ~2 análisis por segundo en el

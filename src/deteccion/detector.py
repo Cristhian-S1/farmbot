@@ -7,6 +7,7 @@ una vez por stderr: el recorrido sigue funcionando, pero solo envía capturas si
 import hashlib
 import json
 import os
+import re
 import sys
 from collections import namedtuple
 
@@ -25,6 +26,39 @@ COLORES = {
 }
 
 
+CPU = "CPUExecutionProvider"
+CUDA = "CUDAExecutionProvider"
+# Torchvision exporta un reshape ambiguo cuando la RPN produce cero propuestas.
+ROI_SIN_PROPUESTAS = re.compile(
+    r"Name:'/modelo/roi_heads/Reshape'.*Input shape:\{0,\d+\}, requested shape:\{0,-1\}",
+    re.DOTALL,
+)
+
+
+def crear_sesion(ruta, backend, perfil=None):
+    import onnxruntime
+
+    opciones = onnxruntime.SessionOptions()
+    if perfil is not None:
+        opciones.enable_profiling = True
+        opciones.profile_file_prefix = perfil
+    proveedores = [CPU]
+    if backend != "cpu":
+        if CUDA not in onnxruntime.get_available_providers():
+            raise RuntimeError("CUDAExecutionProvider no está disponible en este ONNX Runtime")
+        proveedores = [CUDA]
+        if backend == "cuda":
+            opciones.add_session_config_entry("session.disable_cpu_ep_fallback", "1")
+        else:
+            proveedores.append(CPU)
+    sesion = onnxruntime.InferenceSession(ruta, providers=proveedores, sess_options=opciones)
+    # ORT puede recrear una sesión de CPU si falla durante la creación.
+    if sesion.get_providers()[:1] != proveedores[:1]:
+        raise RuntimeError("ONNX Runtime no activó %s: %s" % (proveedores[0], sesion.get_providers()))
+    sesion.disable_fallback()
+    return sesion
+
+
 def identificar_modelo(ruta):
     """Nombre del archivo sin extensión y los primeros 8 caracteres de su SHA-256 como versión:
     dos exportaciones distintas quedan registradas como modelos distintos."""
@@ -40,25 +74,34 @@ class Detector:
     nombre = "sin_modelo"
     version = "0"
 
-    def __init__(self, modelo=None, umbral=None, sesion=None, clases=None):
+    def __init__(self, modelo=None, umbral=None, sesion=None, clases=None, backend=None, perfil=None):
         """`modelo`: ruta al .onnx (por defecto config.MODELO_RUTA). `sesion` y `clases` solo
         se pasan en pruebas, para no necesitar un modelo real."""
         self.umbral = config.UMBRAL_DETECCION if umbral is None else umbral
+        self.backend = config.BACKEND_DETECCION if backend is None else backend
+        if self.backend not in ("cpu", "cuda", "cuda-mixto"):
+            raise ValueError("SABUESO_BACKEND debe ser cpu, cuda o cuda-mixto")
         self._sesion, self.clases = sesion, clases or []
         if sesion is not None:
             return
         ruta = modelo or config.MODELO_RUTA
         if not os.path.exists(ruta):
-            if modelo or "SABUESO_MODELO" in os.environ:  # ruta pedida de forma explícita: error claro
+            if modelo or self.backend != "cpu" or "SABUESO_MODELO" in os.environ:
                 raise FileNotFoundError("no existe el modelo: %s" % ruta)
             print("detector: sin modelo en %s, no se detectará nada" % ruta, file=sys.stderr, flush=True)
             return
-        import onnxruntime  # solo se exige cuando hay modelo
 
         with open(ruta + ".json") as f:
             self.clases = json.load(f)["clases"]
-        self._sesion = onnxruntime.InferenceSession(ruta, providers=onnxruntime.get_available_providers())
+        self._sesion = crear_sesion(ruta, self.backend, perfil)
         self.nombre, self.version = identificar_modelo(ruta)
+
+    @property
+    def proveedores(self):
+        return self._sesion.get_providers() if self._sesion is not None else []
+
+    def terminar_perfil(self):
+        return self._sesion.end_profiling()
 
     def detectar(self, cuadro):
         """Devuelve una lista de Deteccion para un cuadro BGR."""
@@ -66,7 +109,12 @@ class Detector:
             return []
         rgb = cv2.cvtColor(cuadro, cv2.COLOR_BGR2RGB)
         entrada = np.ascontiguousarray(rgb.transpose(2, 0, 1), dtype=np.float32) / 255.0
-        cajas, etiquetas, puntajes = self._sesion.run(None, {"imagen": entrada})
+        try:
+            cajas, etiquetas, puntajes = self._sesion.run(None, {"imagen": entrada})
+        except Exception as error:
+            if ROI_SIN_PROPUESTAS.search(str(error)):
+                return []
+            raise
         alto, ancho = cuadro.shape[:2]
         salida = []
         for c, e, p in zip(cajas, etiquetas, puntajes):

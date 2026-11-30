@@ -24,7 +24,13 @@ trap limpiar EXIT
 # conectada, un $(...) o una tubería esperaría a que se cerrara).
 "${SSH[@]}" -fN -o ControlMaster=yes "$DESTINO" </dev/null >/dev/null
 
-if command -v npm >/dev/null 2>&1; then
+if [[ "${SABUESO_WEB_PRECOMPILADA:-0}" = 1 ]]; then
+  if [[ ! -f "$RAIZ/ui/web/dist/index.html" ]]; then
+    echo "error: falta ui/web/dist/index.html; compile la web antes de salir a campo" >&2
+    exit 1
+  fi
+  echo "usando ui/web/dist preparado en la PC"
+elif command -v npm >/dev/null 2>&1; then
   echo "compilando ui/web"
   (cd "$RAIZ/ui/web" && { [ -d node_modules ] || npm ci; } && npm run build >/dev/null)
 elif [ ! -f "$RAIZ/ui/web/dist/index.html" ]; then
@@ -45,4 +51,4 @@ if [ -f "$RAIZ/ml/modelos/sabueso.onnx" ] && [ -f "$RAIZ/ml/modelos/sabueso.onnx
 else
   echo "aviso: no está ml/modelos/sabueso.onnx(.json); el dock queda con el modelo que tenga" >&2
 fi
-echo "si la web ya estaba corriendo, reiniciarla para usar la versión nueva: scripts/iniciar_en_robot.sh"
+echo "para iniciar o reiniciar con la versión nueva: scripts/iniciar_en_robot.sh $DESTINO"

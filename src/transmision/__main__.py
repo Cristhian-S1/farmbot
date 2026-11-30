@@ -18,6 +18,7 @@ una pausa, el conteo empieza de nuevo.
 """
 import argparse
 import json
+import logging
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -71,6 +72,7 @@ class Seguimiento:
         self._ultimo_uso = 0.0
         self._fps = 0.0
         self._reiniciar = False
+        self._error_detector = False
         self._jpeg, self._marca = None, 0.0
         threading.Thread(target=self._bucle, daemon=True).start()
 
@@ -97,21 +99,31 @@ class Seguimiento:
                     self._desplazamiento = (0.0, 0.0)
                 time.sleep(0.2)
                 continue
-            if self._detector is None:
-                if self._crear_detector:
-                    self._detector = self._crear_detector()
-                else:
-                    from deteccion import Detector
-
-                    self._detector = Detector()
             cuadro, marca = self.camara.ultimo_cuadro()
             if cuadro is None or marca == marca_analizada:
                 time.sleep(0.02)
                 continue
             marca_analizada = marca
             inicio = time.monotonic()
-            detecciones = self._detector.detectar(cuadro)
+            try:
+                if self._detector is None:
+                    if self._crear_detector:
+                        self._detector = self._crear_detector()
+                    else:
+                        from deteccion import Detector
+
+                        self._detector = Detector()
+                detecciones = self._detector.detectar(cuadro)
+            except Exception:
+                logging.exception("falló el detector (%s)", config.BACKEND_DETECCION)
+                with self._lock:
+                    self._detector = self._rastreador = None
+                    self._seguidos, self._fps = [], 0.0
+                    self._error_detector = True
+                time.sleep(3)
+                continue
             with self._lock:
+                self._error_detector = False
                 if self._rastreador is None or self._reiniciar:
                     self._rastreador, self._reiniciar = self._nuevo_rastreador(), False
                     self._anterior = None
@@ -143,6 +155,9 @@ class Seguimiento:
             return {
                 "activo": self.activo(),
                 "modelo": bool(self._detector is not None and getattr(self._detector, "_sesion", None) is not None),
+                "backend": config.BACKEND_DETECCION,
+                "proveedores": getattr(self._detector, "proveedores", []),
+                "error_detector": self._error_detector,
                 "analisis_fps": round(self._fps, 1),
                 "a_la_vista": len(self._seguidos),
                 "total": r.total if r else 0,

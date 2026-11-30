@@ -12,7 +12,7 @@ Software del robot Unitree Go2 EDU que corre en el dock Jetson (192.168.123.18):
 | `seguimiento/` | Rastreador: da a cada fruto un número que se mantiene entre cuadros, para contarlo una vez |
 | `registro/` | Envío de las capturas a `ui/`, con cola local si la web no responde |
 | `transmision/` | Video en vivo de la cámara para la web del cliente |
-| `config.py` | Cámara, dirección de la web, carpeta de datos, cada cuánto se envía una captura sin hallazgos y modelo de detección (`SABUESO_MODELO`, `SABUESO_UMBRAL`) |
+| `config.py` | Cámara, web, datos y configuración de detección (`SABUESO_MODELO`, `SABUESO_UMBRAL`, `SABUESO_BACKEND`) |
 
 Flujo: `camara` → `deteccion` → `seguimiento` → `registro` → HTTP `POST /api/capturas` → `ui/`.
 
@@ -52,7 +52,7 @@ cd ~/Workspace/farmbot/src
 ../.venv/bin/python -m transmision
 ```
 
-`scripts/iniciar_en_robot.sh` la inicia junto con la web.
+`scripts/iniciar_en_robot.sh` la inicia junto con la web. El script usa el mismo entorno de inferencia en la transmisión y en los recorridos. Para pruebas a mano el backend predeterminado es `cpu`. Consulte los modos `cuda` y `cuda-mixto` y el comando de perfilado en la [guía GPU](../documentacion/guias/gpu_dock.md).
 
 La web del cliente la muestra en la sección "Recorrido". También se puede abrir directamente:
 
@@ -62,7 +62,7 @@ La web del cliente la muestra en la sección "Recorrido". También se puede abri
 | `http://192.168.123.18:8080/video?seguimiento=1` | Video con cada fruto encuadrado y numerado (el análisis corre solo mientras alguien lo mira; ~2 cuadros analizados por segundo en la CPU del dock) |
 | `POST http://192.168.123.18:8080/seguimiento/reiniciar` | Vuelve a contar frutos desde cero |
 | `http://192.168.123.18:8080/foto.jpg` | Último cuadro |
-| `http://192.168.123.18:8080/estado` | FPS y si hay video, en JSON |
+| `http://192.168.123.18:8080/estado` | FPS, disponibilidad de video y estado del detector con backend, proveedores y señal de error, en JSON |
 
 ## Pendiente
 

@@ -142,7 +142,9 @@ Doblar las épocas a 960 no cambió nada; subir la resolución sí. Encaja con e
 | 40 | 0,379 | 0,709 | 0,466 |
 | 80 | 0,326 | 0,709 | 0,465 |
 
-La pérdida baja hasta el final, pero el val se aplana desde la época ~5 y llega al máximo en la 19: **converge y no hay sobreajuste** (el val no cae), aunque la época 80 no mejora la 19.
+La pérdida de entrenamiento baja hasta el final. El máximo de validación está en la época 19 y mAP@.5 baja de 0,724 a 0,709 en la época 80. El reparto por bloques dentro de un solo invernadero no permite evaluar generalización a otro entorno. Consulte la [evaluación del detector](../documentacion/investigacion/reports/evaluacion_detector.md).
+
+Las matrices y métricas de precisión, recall y F1 son del evaluador original. El emparejamiento diagnóstico ahora busca la mejor predicción libre y puede modificar esos valores al volver a calcularlos. COCO mAP se calcula por separado.
 
 ### Val (105 imágenes, `mejor.pt`)
 
@@ -225,7 +227,7 @@ Latencia, medida en un AMD Ryzen 7 7730U (CPU, sin GPU), por imagen de 540×960:
 - Los datos vienen de un solo invernadero, con teléfono y dron. Con el Go2 la altura, el ángulo y la luz serán distintos y la precisión puede bajar mucho.
 - Hay desbalance: tras agrupar, train tiene 8.475 cajas `tomate_verde` y 1.543 `tomate_maduro` (val 1.671 y 262; test 1.996 y 204). Con solo 204 maduros en test, el AP de esa clase será ruidoso. La proporción de dron en test (35 de 95 imágenes) es mayor que en train (92 de 477): por eso `evaluar.py` también reporta las métricas por fuente (`por_fuente`).
 - Las clases se evalúan por la agrupación de etapas; las etapas intermedias (Turning, Pink) son ambiguas incluso para una persona.
-- En el dock corre onnxruntime 1.18.1 solo en CPU (lo instala `scripts/preparar_dock.sh`), a unos 2 cuadros por segundo. Si hace falta más velocidad: onnxruntime-gpu para JetPack 5 o el modelo de 960 px.
+- La referencia medida en el dock usa ONNX Runtime 1.18.1 en CPU, a unos 2 cuadros por segundo. El arranque permite calificar un wheel CUDA propio de JetPack mediante el [procedimiento GPU](../documentacion/guias/gpu_dock.md).
 - El registro puede repetir el mismo fruto en cuadros seguidos (pendiente ya anotado en `src/recorrido`).
 
 ## Siguientes pasos

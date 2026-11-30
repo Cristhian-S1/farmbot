@@ -10,7 +10,7 @@ Sistema de monitoreo preventivo del cultivo de tomate para el predio Pampa Conco
 | `src/` | Software del robot Unitree Go2 EDU y del procesamiento de datos |
 | `ui/` | Interfaz de usuario (plataforma web de consulta) |
 | `ml/` | Entrenamiento, evaluación y exportación del detector; el modelo entregado está en `ml/modelos/` |
-| `scripts/` | Despliegue al robot (`preparar_dock.sh`, `subir_al_robot.sh`, `iniciar_en_robot.sh`) |
+| `scripts/` | Arranque web local, despliegue al robot e inventario y evaluación de inferencia |
 | `scripts/red/` | Red VM/PC ↔ robot: IP fija, NAT, salida a internet del dock y verificación |
 
 ## Puesta en marcha desde una PC nueva
@@ -34,17 +34,24 @@ Requisitos en la PC: Git, Node 20 o superior con npm, Python 3 con pip (solo par
    ```bash
    scripts/subir_al_robot.sh
    ```
-5. **Iniciar** la web y la transmisión de la cámara en el dock, y abrir `http://192.168.123.18:5000`:
+5. **Iniciar** la web y la transmisión de la cámara en el dock, y abrir `http://192.168.123.18:5000`. Para la primera prueba con el entorno CPU del paso 3:
    ```bash
-   scripts/iniciar_en_robot.sh         # o: scripts/iniciar_en_robot.sh unitree@192.168.123.18 detener|estado
+   scripts/iniciar_en_robot.sh unitree@192.168.123.18 iniciar cpu
    ```
-   Los recorridos se inician desde la web, sección "Recorrido". El software no mueve el robot: se mueve con su control.
+   El modo predeterminado del script es CUDA estricto. Prepare y valide el [entorno GPU](documentacion/guias/gpu_dock.md) antes de usarlo. Los recorridos se inician en la sección "Recorrido" de la web. El movimiento se realiza con el control físico.
 
 Cada script pide la contraseña del dock por SSH. Si el robot está conectado por otra red (por ejemplo, el Wi-Fi del laboratorio), los tres scripts aceptan su dirección como primer argumento, `scripts/subir_al_robot.sh unitree@<ip>`, y la web queda en `http://<ip>:5000`. Para entrenar o reexportar el modelo en la PC, ver [`ml/README.md`](ml/README.md) (Python 3.10 o superior, `pip install -r ml/requirements.txt`).
 
 ## Red y VM
 
+Para conectar **PC y robot por Wi‑Fi sin Internet**, consulte la [guía de operación en campo](documentacion/guias/operacion_campo.md). Use el mismo destino SSH en los scripts y la IP Wi‑Fi en el navegador.
+
 La [guía de VirtualBox](documentacion/guias/guia_virtualbox_robot.md) explica cómo preparar la VM Ubuntu, fijar la IP `192.168.123.222/24`, compartir internet con el dock y verificar la conexión. También incluye cómo exportar la VM como OVA para otro operador.
+
+## Web local y detector
+
+- En Linux o WSL, prepare con `bash scripts/iniciar_web.sh preparar` e inicie con `bash scripts/iniciar_web.sh`. Abra `http://127.0.0.1:5000`. La preparación descarga dependencias y compila React. Consulte la [guía de la web](ui/README.md).
+- La [evaluación del detector](documentacion/investigacion/reports/evaluacion_detector.md) interpreta los resultados y deja el plan de comparación con datos del Go2.
 
 ## Seguridad
 

@@ -122,8 +122,9 @@ def confusion(conjunto, preds, umbral=0.5, iou=0.5):
             ious = box_iou(gt, pb)
             for g in range(len(gt)):  # cada real toma la predicción libre con más IoU
                 j = int(ious[g].argmax())
-                if ious[g, j] >= iou and j not in usados:
+                if ious[g, j] >= iou:
                     usados.add(j)
+                    ious[:, j] = -1
                     m[gl[g], pl[j]] += 1
                 else:
                     m[gl[g], n] += 1

@@ -69,3 +69,45 @@ def test_modelo_cargado_se_identifica_por_archivo(tmp_path):
     nombre, version = identificar_modelo(str(ruta))
     assert nombre == "sabueso" and len(version) == 8
     assert (Detector.nombre, Detector.version) == ("sin_modelo", "0")
+
+
+def test_cuda_estricto_no_acepta_una_sesion_de_cpu(monkeypatch, tmp_path):
+    import sys
+    from types import SimpleNamespace
+
+    class Opciones:
+        def add_session_config_entry(self, clave, valor):
+            assert (clave, valor) == ("session.disable_cpu_ep_fallback", "1")
+
+    def crear_sesion(ruta, providers, sess_options):
+        assert providers == ["CUDAExecutionProvider"]
+        return SimpleNamespace(get_providers=lambda: ["CPUExecutionProvider"])
+
+    monkeypatch.setitem(sys.modules, "onnxruntime", SimpleNamespace(
+        SessionOptions=Opciones,
+        get_available_providers=lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"],
+        InferenceSession=crear_sesion,
+    ))
+    ruta = tmp_path / "modelo.onnx"
+    ruta.write_bytes(b"modelo")
+    ruta.with_suffix(".onnx.json").write_text('{"clases": ["tomate_verde"]}')
+    with pytest.raises(RuntimeError, match="CUDAExecutionProvider"):
+        Detector(modelo=str(ruta), backend="cuda")
+
+
+def test_detector_sin_propuestas_no_oculta_otros_errores():
+    class SesionConError:
+        mensaje = (
+            "Name:'/modelo/roi_heads/Reshape' Status Message: "
+            "Input shape:{0,12}, requested shape:{0,-1}"
+        )
+
+        def run(self, *args):
+            raise RuntimeError(self.mensaje)
+
+    sesion = SesionConError()
+    detector = Detector(sesion=sesion, clases=CLASES)
+    assert detector.detectar(cuadro()) == []
+    sesion.mensaje = sesion.mensaje.replace("{0,12}", "{1,12}")
+    with pytest.raises(RuntimeError, match="Input shape"):
+        detector.detectar(cuadro())

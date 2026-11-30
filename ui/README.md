@@ -43,6 +43,10 @@ El robot envía una captura cada `CAPTURA_ZONA_S` segundos aunque no detecte nad
 
 ## Desarrollo
 
+Para probar la web compilada en Linux o WSL, ejecute desde la raíz `bash scripts/iniciar_web.sh preparar` y luego `bash scripts/iniciar_web.sh`. La preparación crea un entorno en `datos/venv-web`, instala las dependencias y compila React. El inicio sirve la web en `http://127.0.0.1:5000` y puede hacerse sin Internet.
+
+En Git Bash de Windows, puede reutilizar un entorno que ya tenga Flask con `SABUESO_VENV_WEB=.venv bash scripts/iniciar_web.sh`. Si va a crear un entorno, `SABUESO_PYTHON_PC` admite la ruta del intérprete de Windows.
+
 API (Python 3.8 o superior):
 
 ```bash
@@ -82,10 +86,10 @@ La API sirve la web compilada (`web/dist`) en `http://<equipo>:5000`.
 En el robot, `scripts/subir_al_robot.sh` compila la web y copia `api/` y `web/dist/` a `~/Workspace/farmbot/ui`, sin tocar `ui/datos`. Ahí se ejecuta con el entorno que tiene Flask:
 
 ```bash
-scripts/iniciar_en_robot.sh            # desde la PC; también: detener, estado
+scripts/iniciar_en_robot.sh unitree@192.168.123.18 iniciar cpu
 ```
 
-que equivale a ejecutar en el dock `../../.venv/bin/python app.py` desde `~/Workspace/farmbot/ui/api` (y la transmisión). El `.venv` lo prepara `scripts/preparar_dock.sh`.
+El ejemplo usa el entorno CPU preparado por `scripts/preparar_dock.sh`. El script también acepta `detener` y `estado`. Para el modo predeterminado `cuda`, prepare el [entorno GPU](../documentacion/guias/gpu_dock.md).
 
 El recorrido se lanza con el `.venv` del repositorio (`../.venv` junto a `src/`) si existe; si no, con el `python3` del sistema. En el dock el `.venv` ve el OpenCV con GStreamer del sistema y además tiene onnxruntime.
 
