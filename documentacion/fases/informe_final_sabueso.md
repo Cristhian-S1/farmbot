@@ -4,26 +4,13 @@ Informe final (Parte 3)
 
 Autores: Cristian Huanca y Cristhian Sanchez · Profesor: Diego Aracena Pizarro · Asignatura: Proyecto IV · Universidad de Tarapacá · 29 de noviembre de 2026
 
-## Resumen
-
-Sabueso es un sistema de monitoreo terrestre del cultivo de tomate para el sector de Pampa Concordia, en Arica, que usa el robot cuadrúpedo Unitree Go2 EDU. Este informe de la Parte 3 de Proyecto IV describe el sistema implementado y compara los resultados de sus pruebas con los requisitos de la línea base. El dock Jetson del robot lee la cámara frontal, detecta frutos verdes y maduros con un modelo Faster R-CNN exportado a ONNX, asigna a cada fruto un número de seguimiento para contarlo una sola vez y envía cada captura a una API Flask con SQLite. Una web en React presenta el resumen del día, el mapa de hileras y zonas, la ficha y el historial de cada zona, el control del recorrido y el video en vivo.
-
-En el conjunto de prueba de AerialYield-T2M, que proviene de otro invernadero y comparte sesiones con el entrenamiento, el detector obtuvo un mAP@0,5 de 0,731. Frente a las anotaciones, su conteo tuvo un error total de −4,5 % y un error mediano de 11,4 % por imagen; la diferencia se debe a errores que se compensan entre imágenes. En el dock, la inferencia en CPU tarda 0,46 s por cuadro de la cámara. En el PC de desarrollo, la ficha de zona responde en 14,9 ms (p95) con 200 zonas y 200.000 capturas, muy por debajo de los 2 s de RFN4. Una prueba de integración en el PC, con el código del robot y sin el robot, verificó la cola local, el reenvío sin duplicados y la coherencia entre lo enviado y lo que muestra el mapa. Las 54 pruebas automatizadas pasan, ejecutadas entre Linux y Windows según sus dependencias (4.2). Siguen pendientes el patrullaje autónomo con su módulo de seguridad (RF1 y RFN5), la detección de maleza y de deterioro del follaje (RF4 y RF5) y la validación con imágenes del Go2 en el invernadero (RFN1 a RFN3 y RFN6).
-
 # I. INTRODUCCIÓN
 
 En Pampa Concordia, el seguimiento del tomate bajo invernadero depende de recorridos manuales y de anotaciones que no se pueden comparar entre visitas. La Parte 1 definió el problema, los requisitos RF1 a RF6 y RFN1 a RFN7 y los casos de uso CU1 a CU4. La Parte 2 seleccionó las herramientas, modeló los datos y dejó una base ejecutable sin entrenamiento real del detector, sin mapa, ficha ni historial en la web y sin pruebas con el robot.
 
-La rúbrica de la Parte 3 pide implementar el sistema, mostrar pruebas y análisis de resultados, escribir un informe final y preparar un póster para la feria. La tabla 1 indica dónde se responde cada punto. El póster es un archivo aparte, en `documentacion/fases/poster/`, y el anexo A reúne los comandos que reproducen cada prueba.
+Sabueso usa el robot cuadrúpedo Unitree Go2 EDU. El dock Jetson del robot detecta frutos verdes y maduros en la cámara frontal, cuenta cada fruto una sola vez y registra las capturas en una API que el agricultor consulta desde una web con mapa, ficha e historial por hilera y zona.
 
-###### Tabla 1. Puntos de la rúbrica de la Parte 3 y dónde se responden
-
-| Punto de la rúbrica | Sección | Estado |
-| --- | --- | --- |
-| 1. Implemente el sistema | III, tablas 2 y 15 | Implementados la captura, la detección de frutos, el seguimiento, el registro y la consulta web. Pendientes la navegación autónoma con su seguridad y la detección de maleza y follaje. |
-| 2. Pruebas y análisis de resultados | IV y V | 54 pruebas automatizadas, evaluación del detector, conteo, integración, rendimiento y estado de cada requisito. |
-| 3. Informe final | Este documento | Completo. |
-| 4. Póster de la feria | `documentacion/fases/poster/` | Terminado: A1 vertical, con las cifras de este informe. |
+La rúbrica de la Parte 3 pide implementar el sistema, mostrar pruebas y análisis de resultados, escribir un informe final y preparar un póster para la feria. La sección III describe el sistema implementado, la IV las pruebas, la V el análisis de los resultados frente a los requisitos y la VI la conclusión. El póster es un archivo aparte, en `documentacion/fases/poster/`, y el anexo A reúne los comandos que reproducen cada prueba.
 
 Todas las cifras de este informe se obtuvieron del repositorio https://github.com/Cristhian-S1/farmbot y de pruebas ejecutadas entre el 15 y el 29 de noviembre de 2026. Cuando una cifra proviene de un conjunto de datos externo, de datos sintéticos o de un equipo distinto del dock, se indica junto a ella.
 
@@ -35,9 +22,9 @@ El problema central es la falta de información visual organizada para localizar
 
 ## 2.2. Objetivos y estado al cierre
 
-El objetivo general es desarrollar un prototipo integrado de monitoreo terrestre del cultivo de tomate con el Unitree Go2 que genere evidencia visual, conteos por madurez y registros consultables por hilera y zona. La tabla 2 indica el estado de cada objetivo específico.
+El objetivo general es desarrollar un prototipo integrado de monitoreo terrestre del cultivo de tomate con el Unitree Go2 que genere evidencia visual, conteos por madurez y registros consultables por hilera y zona. La tabla 1 indica el estado de cada objetivo específico.
 
-###### Tabla 2. Objetivos específicos y estado al 29 de noviembre de 2026
+###### Tabla 1. Objetivos específicos y estado al 29 de noviembre de 2026
 
 | ID | Objetivo específico | Estado | Evidencia |
 | --- | --- | --- | --- |
@@ -55,9 +42,9 @@ La unidad de trazabilidad se mantuvo en hilera–zona. Quedaron fuera de esta en
 
 ## 2.4. Cambios respecto de la Parte 2
 
-Con la implementación cambiaron varias afirmaciones del informe de la Parte 2; la de la integración continua, además, estaba equivocada (tabla 3).
+Con la implementación cambiaron varias afirmaciones del informe de la Parte 2; la de la integración continua, además, estaba equivocada (tabla 2).
 
-###### Tabla 3. Cambios respecto del informe de la Parte 2
+###### Tabla 2. Cambios respecto del informe de la Parte 2
 
 | Tema | Parte 2 | Parte 3 y motivo |
 | --- | --- | --- |
@@ -66,7 +53,7 @@ Con la implementación cambiaron varias afirmaciones del informe de la Parte 2; 
 | Identificador único | UUID por detección | UUID por captura, generado en el robot; las detecciones tienen un identificador interno. La captura es lo que se reenvía desde la cola, así que es ahí donde se evita el duplicado. |
 | Foto | Se guardaba el cuadro anotado y el original se perdía | Se guarda la foto original y la web dibuja las cajas a partir de las detecciones. |
 | Zona e hilera | Una zona agrupa varias hileras | Cada hilera se divide en zonas numeradas (`zonas.hilera_id`), que es lo que el robot recorre. La equivalencia con las zonas de Centinela debe acordarse con ese equipo. |
-| Modelo de datos | Seis entidades propuestas | Nueve tablas implementadas (tabla 5): se agregaron sector, clases y modelos. |
+| Modelo de datos | Seis entidades propuestas | Nueve tablas implementadas (tabla 4): se agregaron sector, clases y modelos. |
 | Medición de RFN4 | 0,04 ms: llamada directa a la función, 40.000 capturas en memoria | 4,0 ms de mediana: petición HTTP completa a la API, 200.000 capturas en disco (4.6). La diferencia viene del cambio de método y no indica una regresión. |
 | Integración continua | «No ejecuta pytest ni compila la web» | Era incorrecto: desde el 4 de noviembre (commit febf51a) la CI ejecuta las pruebas de la API y el build de la web. Las pruebas de `tests/` siguen fuera de la CI. |
 
@@ -80,7 +67,7 @@ La figura 1 muestra la arquitectura implementada. Los scripts de despliegue inst
 
 ##### Figura 1. Arquitectura implementada de Sabueso
 
-###### Tabla 4. Nodos de despliegue y software
+###### Tabla 3. Nodos de despliegue y software
 
 | Nodo | Software | Comunicación |
 | --- | --- | --- |
@@ -117,9 +104,9 @@ La API cuenta frutos distintos por recorrido, zona y día a partir del número d
 
 ## 3.5. Registro y almacenamiento
 
-La API Flask recibe las capturas en `POST /api/capturas` y guarda los datos en SQLite y las fotos en una carpeta. El modelo implementado amplía el de la Parte 2 a nueve tablas (tabla 5). Sector, hilera y zona se cargan de `estructura.json`, que hoy describe 3 hileras con 4 zonas cada una. Las claves foráneas se activan en cada conexión y hay índices de captura por recorrido y zona y de detección por captura.
+La API Flask recibe las capturas en `POST /api/capturas` y guarda los datos en SQLite y las fotos en una carpeta. El modelo implementado amplía el de la Parte 2 a nueve tablas (tabla 4). Sector, hilera y zona se cargan de `estructura.json`, que hoy describe 3 hileras con 4 zonas cada una. Las claves foráneas se activan en cada conexión y hay índices de captura por recorrido y zona y de detección por captura.
 
-###### Tabla 5. Tablas del modelo de datos implementado
+###### Tabla 4. Tablas del modelo de datos implementado
 
 | Tabla | Contenido | Decisión |
 | --- | --- | --- |
@@ -163,9 +150,9 @@ El 19 de noviembre se conectó el dock a una red Wi-Fi existente en modo cliente
 
 ## 3.8. Incrementos de la Parte 3
 
-Al 22 de noviembre de 2026, el repositorio sumaba 40 commits desde el 21 de octubre, y 19 de ellos eran posteriores al informe de la Parte 2. El trabajo de campo y de evaluación de los días siguientes entró en el commit ad06842 del 30 de noviembre. La tabla 6 agrupa los incrementos de esta etapa.
+Al 22 de noviembre de 2026, el repositorio sumaba 40 commits desde el 21 de octubre, y 19 de ellos eran posteriores al informe de la Parte 2. El trabajo de campo y de evaluación de los días siguientes entró en el commit ad06842 del 30 de noviembre. La tabla 5 agrupa los incrementos de esta etapa.
 
-###### Tabla 6. Incrementos implementados en la Parte 3
+###### Tabla 5. Incrementos implementados en la Parte 3
 
 | Fecha | Incremento | Commits |
 | --- | --- | --- |
@@ -180,9 +167,9 @@ Al 22 de noviembre de 2026, el repositorio sumaba 40 commits desde el 21 de octu
 
 ## 4.1. Estrategia y ambiente
 
-Las pruebas se organizaron en cinco niveles: pruebas automatizadas sin hardware, evaluación del detector, prueba de conteo frente a anotaciones, prueba de integración de punta a punta sin robot y mediciones de rendimiento. Las pruebas con el robot se limitaron a la red y a la inferencia en el dock (4.7). La tabla 7 resume los equipos usados.
+Las pruebas se organizaron en cinco niveles: pruebas automatizadas sin hardware, evaluación del detector, prueba de conteo frente a anotaciones, prueba de integración de punta a punta sin robot y mediciones de rendimiento. Las pruebas con el robot se limitaron a la red y a la inferencia en el dock (4.7). La tabla 6 resume los equipos usados.
 
-###### Tabla 7. Ambientes de prueba
+###### Tabla 6. Ambientes de prueba
 
 | Ambiente | Uso |
 | --- | --- |
@@ -193,9 +180,9 @@ Las pruebas se organizaron en cinco niveles: pruebas automatizadas sin hardware,
 
 ## 4.2. Pruebas automatizadas
 
-Hay 54 pruebas automatizadas que no necesitan hardware (tabla 8). La integración continua de GitHub Actions ejecuta las 17 pruebas de la API con Python 3.8, compila `src/` y la API, revisa los scripts de red con shellcheck y hace el lint y el build de la web; su última ejecución, del 23 de noviembre, terminó sin errores. El 29 de noviembre se volvieron a ejecutar localmente en dos sistemas. En Linux (WSL2) pasaron 40 pruebas: las 17 de la API y las 23 de `tests/` que no requieren PyTorch. En Windows pasaron las 37 de `tests/`, incluidas las 14 de `test_ml.py`. Juntas cubren las 54 pruebas. En Windows, 13 de las 17 pruebas de la API fallan al borrar el directorio temporal porque la base SQLite sigue abierta. La causa está en la API: `Almacenamiento._conectar` abre una conexión por consulta y el bloque `with` de `sqlite3` confirma la transacción pero no la cierra. En Linux el archivo se puede borrar igual, por eso la CI no lo detecta. No afecta los resultados de las consultas, pero deja conexiones abiertas hasta que el recolector de basura las libera; la corrección es cerrar cada conexión de forma explícita. El lint y el build de la web también terminaron sin errores (264,7 kB de JavaScript, 81,2 kB comprimido).
+Hay 54 pruebas automatizadas que no necesitan hardware (tabla 7). La integración continua de GitHub Actions ejecuta las 17 pruebas de la API con Python 3.8, compila `src/` y la API, revisa los scripts de red con shellcheck y hace el lint y el build de la web; su última ejecución, del 23 de noviembre, terminó sin errores. El 29 de noviembre se volvieron a ejecutar localmente en dos sistemas. En Linux (WSL2) pasaron 40 pruebas: las 17 de la API y las 23 de `tests/` que no requieren PyTorch. En Windows pasaron las 37 de `tests/`, incluidas las 14 de `test_ml.py`. Juntas cubren las 54 pruebas. En Windows, 13 de las 17 pruebas de la API fallan al borrar el directorio temporal porque la base SQLite sigue abierta. La causa está en la API: `Almacenamiento._conectar` abre una conexión por consulta y el bloque `with` de `sqlite3` confirma la transacción pero no la cierra. En Linux el archivo se puede borrar igual, por eso la CI no lo detecta. No afecta los resultados de las consultas, pero deja conexiones abiertas hasta que el recolector de basura las libera; la corrección es cerrar cada conexión de forma explícita. El lint y el build de la web también terminaron sin errores (264,7 kB de JavaScript, 81,2 kB comprimido).
 
-###### Tabla 8. Pruebas automatizadas por módulo
+###### Tabla 7. Pruebas automatizadas por módulo
 
 | Archivo | Pruebas | Qué verifica |
 | --- | --- | --- |
@@ -207,9 +194,9 @@ Hay 54 pruebas automatizadas que no necesitan hardware (tabla 8). La integració
 
 ## 4.3. Evaluación del detector
 
-La tabla 9 presenta las métricas del modelo entregado en validación y prueba. La precisión, la exhaustividad (recall) y F1 se calculan con confianza 0,5 e IoU 0,5; mAP@0,5:0,95 promedia diez umbrales de IoU, como en COCO [10].
+La tabla 8 presenta las métricas del modelo entregado en validación y prueba. La precisión, la exhaustividad (recall) y F1 se calculan con confianza 0,5 e IoU 0,5; mAP@0,5:0,95 promedia diez umbrales de IoU, como en COCO [10].
 
-###### Tabla 9. Métricas del detector en AerialYield-T2M
+###### Tabla 8. Métricas del detector en AerialYield-T2M
 
 | Medida | Validación (105 imágenes) | Prueba (95 imágenes) |
 | --- | --- | --- |
@@ -220,9 +207,9 @@ La tabla 9 presenta las métricas del modelo entregado en validación y prueba. 
 | Precisión / recall / F1, verde | 0,749 / 0,673 / 0,709 | 0,629 / 0,607 / 0,618 |
 | Precisión / recall / F1, maduro | 0,709 / 0,717 / 0,713 | 0,803 / 0,799 / 0,801 |
 
-El conjunto mezcla fotos de teléfono y de dron, y el rendimiento cambia mucho entre ambas fuentes (tabla 10). La resolución de entrada fue la decisión con más efecto (tabla 11).
+El conjunto mezcla fotos de teléfono y de dron, y el rendimiento cambia mucho entre ambas fuentes (tabla 9). La resolución de entrada fue la decisión con más efecto (tabla 10).
 
-###### Tabla 10. mAP@0,5 por fuente de imagen
+###### Tabla 9. mAP@0,5 por fuente de imagen
 
 | Partición | Fuente | Imágenes | mAP@0,5 | F1 verde | F1 maduro |
 | --- | --- | --- | --- | --- | --- |
@@ -231,7 +218,7 @@ El conjunto mezcla fotos de teléfono y de dron, y el rendimiento cambia mucho e
 | Prueba | Teléfono | 60 | 0,815 | 0,777 | 0,811 |
 | Prueba | Dron | 35 | 0,639 | 0,510 | 0,731 |
 
-###### Tabla 11. Efecto de la resolución y de las épocas (validación)
+###### Tabla 10. Efecto de la resolución y de las épocas (validación)
 
 | Experimento | Mejor época | mAP@0,5 | mAP@0,5:0,95 |
 | --- | --- | --- | --- |
@@ -245,9 +232,9 @@ La exportación a ONNX produjo las mismas 31 detecciones que PyTorch en una imag
 
 ## 4.4. Conteo frente a las anotaciones
 
-Para estimar el error de conteo antes de tener datos propios, se ejecutó el modelo ONNX entregado, con umbral 0,5, sobre las 95 imágenes de prueba preparadas a 960 px, y se comparó el número de detecciones de cada clase con el número de cajas anotadas. Cada imagen se cuenta por separado y sin seguimiento. Las imágenes a 1280 px que se usaron en la tabla 9 no se pudieron regenerar, porque el conjunto original quedó restringido en Zenodo desde el 20 de noviembre. El modelo reescala la entrada a 1280 px de todas formas, pero las imágenes de 960 px tienen menos detalle y 2 cajas menos (2.200 frente a 2.202), así que este conteo no es directamente comparable con el mAP de la tabla 9. La tabla 12 muestra el resultado.
+Para estimar el error de conteo antes de tener datos propios, se ejecutó el modelo ONNX entregado, con umbral 0,5, sobre las 95 imágenes de prueba preparadas a 960 px, y se comparó el número de detecciones de cada clase con el número de cajas anotadas. Cada imagen se cuenta por separado y sin seguimiento. Las imágenes a 1280 px que se usaron en la tabla 8 no se pudieron regenerar, porque el conjunto original quedó restringido en Zenodo desde el 20 de noviembre. El modelo reescala la entrada a 1280 px de todas formas, pero las imágenes de 960 px tienen menos detalle y 2 cajas menos (2.200 frente a 2.202), así que este conteo no es directamente comparable con el mAP de la tabla 8. La tabla 11 muestra el resultado.
 
-###### Tabla 12. Conteo del detector frente a las cajas anotadas (95 imágenes de prueba)
+###### Tabla 11. Conteo del detector frente a las cajas anotadas (95 imágenes de prueba)
 
 | Grupo | Clase | Anotados | Contados | Error total | Error absoluto medio por imagen | Error relativo mediano por imagen |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -262,7 +249,7 @@ Para estimar el error de conteo antes de tener datos propios, se ejecutó el mod
 
 La prueba recorre el análisis, el registro y la consulta (subsistemas S2, S3 y S4) con el código del robot y la API reales, en el PC de desarrollo. Se tomaron 48 imágenes de teléfono del conjunto de prueba y se repartieron en dos recorridos (27 y 28 de noviembre) de 12 zonas, con dos capturas por zona. Cada imagen pasó por el detector ONNX, se convirtió en captura con la misma función que usa `recorrido` y se envió con el cliente de registro del robot. Las tres primeras capturas se enviaron con la API apagada; luego se inició la API y se enviaron las demás. Al final se reenvió a propósito una captura ya registrada.
 
-###### Tabla 13. Resultados de la prueba de integración
+###### Tabla 12. Resultados de la prueba de integración
 
 | Verificación | Esperado | Obtenido |
 | --- | --- | --- |
@@ -276,9 +263,9 @@ La prueba recorre el análisis, el registro y la consulta (subsistemas S2, S3 y 
 
 ## 4.6. Rendimiento
 
-La tabla 14 reúne las latencias medidas. Para RFN4 se cargó en la API una base sintética de 200 zonas (8 hileras de 25), 50 recorridos, 200.000 capturas y 200.000 detecciones. La API se levantó con su servidor HTTP y se pidieron por HTTP la ficha y el historial de 100 zonas y el mapa 30 veces. La tabla muestra la primera ejecución; una segunda dio p95 de 6,3 ms en la ficha, 8,0 ms en el historial y 18,4 ms en el mapa.
+La tabla 13 reúne las latencias medidas. Para RFN4 se cargó en la API una base sintética de 200 zonas (8 hileras de 25), 50 recorridos, 200.000 capturas y 200.000 detecciones. La API se levantó con su servidor HTTP y se pidieron por HTTP la ficha y el historial de 100 zonas y el mapa 30 veces. La tabla muestra la primera ejecución; una segunda dio p95 de 6,3 ms en la ficha, 8,0 ms en el historial y 18,4 ms en el mapa.
 
-###### Tabla 14. Mediciones de latencia
+###### Tabla 13. Mediciones de latencia
 
 | Medición | Equipo | Mediana | p95 | Máximo |
 | --- | --- | --- | --- | --- |
@@ -293,35 +280,25 @@ La tabla 14 reúne las latencias medidas. Para RFN4 se cargó en la API una base
 
 ## 4.7. Pruebas con el robot y la red
 
-Con el Go2 se verificaron la conexión del PC con el dock por la red interna, el acceso por SSH por Ethernet y por Wi-Fi en modo cliente, el despliegue con los scripts y la inferencia del detector sobre cuadros de la cámara frontal (tabla 14). No se ejecutó un recorrido por hileras con conteo manual de referencia, no se midió la inferencia con CUDA y no se probó la red de campo sin Internet. Estas pruebas están descritas en la guía de operación en campo, con criterios de aceptación, y siguen pendientes.
+Con el Go2 se verificaron la conexión del PC con el dock por la red interna, el acceso por SSH por Ethernet y por Wi-Fi en modo cliente, el despliegue con los scripts y la inferencia del detector sobre cuadros de la cámara frontal (tabla 13). No se ejecutó un recorrido por hileras con conteo manual de referencia, no se midió la inferencia con CUDA y no se probó la red de campo sin Internet. Estas pruebas están descritas en la guía de operación en campo, con criterios de aceptación, y siguen pendientes.
 
 # V. ANÁLISIS DE RESULTADOS
 
-## 5.1. Detector
+## 5.1. Detector y conteo
 
-Un mAP@0,5 de 0,731 en prueba sirve como línea base, con tres límites. Todas las imágenes vienen de un invernadero de los Emiratos Árabes Unidos, fotografiado con teléfono y dron; ninguna se tomó con la cámara del Go2, que tiene otra altura, otro ángulo y otra luz. Además, el 51 % de las cajas de prueba son pequeñas según COCO (menos de 32 × 32 px): subir la resolución de 960 a 1280 px mejoró el mAP@0,5 de validación de 0,658 a 0,724, mientras que duplicar las épocas no lo cambió. Por último, las particiones separan bloques de fotogramas, pero las sesiones de validación y prueba también aparecen en entrenamiento, así que las cifras son optimistas para un invernadero nuevo.
+El mAP@0,5 de 0,731 sirve como línea base, pero es optimista para Pampa Concordia. Las imágenes de AerialYield-T2M vienen de otro invernadero, se tomaron con teléfono y dron y no con la cámara del Go2, y las sesiones de prueba también aparecen en entrenamiento. El fruto verde rinde peor que el maduro (F1 de 0,618 frente a 0,801) porque se confunde con el follaje. Las cajas pequeñas también bajan el resultado: subir la resolución de 960 a 1280 px llevó el mAP@0,5 de validación de 0,658 a 0,724.
 
-El fruto verde rinde peor (F1 0,618 en prueba) que el maduro (0,801) porque se confunde con el follaje: en la matriz de confusión de prueba hay 779 frutos verdes no detectados y 706 detecciones de verde sobre el fondo. La brecha entre teléfono (0,815) y dron (0,639) coincide con la proporción de cajas pequeñas en las imágenes de dron (76,7 %). Eso sugiere que en el Go2 la distancia entre la cámara y el cultivo afectará mucho el resultado.
+El error total de conteo, de −4,5 %, cumpliría el umbral de RFN2 (menos de 10 %), pero esconde errores que se compensan entre imágenes. Por imagen, el error mediano es de 11,4 %, por encima del umbral. Además, el conteo se midió sin seguimiento y contra anotaciones de un conjunto externo. Otros trabajos que combinan detección y seguimiento en su propio cultivo obtuvieron errores de 4,1 % [4] y 6,6 % [6], así que RFN2 debe medirse en recorridos del Go2 con conteo manual por zona.
 
-## 5.2. Conteo
+## 5.2. Rendimiento y registro
 
-El error total de −4,5 % cumpliría el umbral de RFN2 (menos de 10 %), pero se midió contra las anotaciones de un conjunto externo; todavía no hay un conteo manual en Pampa Concordia. Ese total también esconde errores que se compensan. En las imágenes de dron, el total de verdes coincide exactamente (1.166 frente a 1.166), aunque el error absoluto medio es de 5,5 frutos por imagen: las detecciones falsas sobre el follaje equilibran los frutos perdidos. El error relativo mediano, de 11,4 % por imagen, refleja mejor lo que ocurre en cada captura y queda por encima del umbral. Falta además el efecto del seguimiento, que en un recorrido real evita contar varias veces el mismo fruto, pero puede agregar duplicados si pierde una pista.
+Con 0,46 s por cuadro en la CPU del dock, el detector analiza unos 2 cuadros por segundo. Como el rastreador confirma un fruto a los 2 avistamientos, a 0,3 m/s basta con que la cámara cubra unos 0,3 m de hilera; ese campo visual todavía no se ha medido. La ficha de zona respondió en 14,9 ms (p95) con 200 zonas y 200.000 capturas, unas 130 veces por debajo del límite de 2 s de RFN4, aunque la medición se hizo en el PC de desarrollo y no en el dock. La prueba de integración confirmó que la cola local no pierde capturas cuando la API cae, que el reenvío no duplica filas y que el mapa muestra lo mismo que se envió.
 
-Con imágenes de su propio cultivo y seguimiento entre cuadros, otros trabajos midieron errores de conteo por debajo del umbral de RFN2. Halstead et al. obtuvieron conteos dentro de un 4,1 % del conteo visual con detección y seguimiento [4], y Wang et al. lograron un error de conteo medio de 6,6 % en invernadero con un detector liviano y seguimiento por regiones en una Jetson Orin NX, frente a un error mayor con ByteTrack solo [6]. Por eso, RFN2 debe medirse sobre recorridos del Go2 con conteo manual por zona, reportando el error por zona además del total.
+## 5.3. Estado de los requisitos
 
-## 5.3. Rendimiento en el dock
+La tabla 14 compara el estado de cada requisito con el de la Parte 2.
 
-Con 0,46 s por cuadro en la CPU del dock, el detector analiza unos 2 cuadros por segundo. El rastreador confirma un fruto a los 2 avistamientos, así que el fruto debe permanecer en cuadro al menos 1 s. A 0,3 m/s, la velocidad prevista para las primeras pruebas, basta con que el campo visual cubra unos 0,3 m de hilera a la distancia de trabajo. El campo visual de la cámara frontal a esa distancia no se ha medido y debe comprobarse en la primera prueba de campo. A velocidades mayores, o con la transmisión anotada corriendo en paralelo, conviene usar la GPU del dock; la guía de GPU deja preparado el procedimiento, pero falta la medición. Esta estimación supone que la latencia medida con un cuadro aislado se mantiene durante un recorrido.
-
-## 5.4. Registro y consulta
-
-La ficha de zona respondió en 14,9 ms (p95) con 200 zonas y 200.000 capturas, unas 130 veces por debajo del límite de 2 s de RFN4, y el peor caso (67,2 ms) también queda lejos. El mapa, que agrega todas las zonas, tardó 22,4 ms (p95). La medición se hizo en el PC de desarrollo; en el dock la CPU es más lenta y además comparte trabajo con la inferencia, pero el margen es amplio. La prueba de integración confirmó tres decisiones de diseño de la Parte 2: la cola local no pierde capturas cuando la API cae, el reenvío no duplica filas y lo que muestra el mapa coincide con lo enviado.
-
-## 5.5. Estado de los requisitos
-
-La tabla 15 compara el estado de cada requisito con el informe de la Parte 2.
-
-###### Tabla 15. Estado de los requisitos al 29 de noviembre de 2026
+###### Tabla 14. Estado de los requisitos al 29 de noviembre de 2026
 
 | Requisito | Parte 2 | Parte 3 | Evidencia y lo que falta |
 | --- | --- | --- | --- |
@@ -339,32 +316,20 @@ La tabla 15 compara el estado de cada requisito con el informe de la Parte 2.
 | RFN6 Usabilidad | Sin medición | Sin medición | La web está implementada; falta la prueba con agricultores. |
 | RFN7 Despliegue en < 4 h | Parcial | Parcial | Scripts y guías probados por el equipo; falta la instalación cronometrada por un tercero. |
 
-## 5.6. Casos de uso
+En los casos de uso, CU2, CU3 y CU4 están implementados con sus rutas alternativas. CU1 es parcial: el operario inicia y detiene el recorrido desde la web, pero el robot no se mueve solo ni verifica condiciones seguras.
 
-CU2 Consultar resultados de una zona, CU3 Consultar historial de una zona y CU4 Visualizar mapa del cultivo están implementados con sus rutas alternativas: zona sin datos, análisis pendiente, error de consulta e imagen no disponible. CU1 Ejecutar patrullaje está implementado de forma parcial. El operario inicia y detiene el recorrido desde la web, y el sistema captura, analiza y registra con cierre completado o incompleto. La verificación de condiciones seguras y la detención ante obstáculos dependen del movimiento autónomo, que no se implementó.
+## 5.4. Limitaciones
 
-## 5.7. Amenazas a la validez
+- El detector y el conteo se midieron en un conjunto externo que comparte sesiones entre entrenamiento y prueba; el conteo, además, sin seguimiento y a 960 px.
+- Los tiempos de RFN4 se midieron con datos sintéticos en el PC de desarrollo.
+- El rastreador solo se probó con secuencias sintéticas, y la paridad entre ONNX y PyTorch, con una imagen.
+- Las capturas de pantalla y la prueba de integración usan imágenes del conjunto externo.
 
-- Las métricas del detector y del conteo provienen de un conjunto externo que comparte sesiones entre entrenamiento y prueba.
-- El conteo de 4.4 no usa el seguimiento, parte de imágenes de 960 px en lugar de 1280 px y excluye las cajas de menos de 4 px.
-- Los tiempos de RFN4 se midieron con datos sintéticos en el PC de desarrollo, no en el dock.
-- Las capturas de pantalla y la prueba de integración usan imágenes del conjunto externo. En las figuras, el fin de cada recorrido es la hora real de la prueba y no la hora simulada.
-- La paridad entre ONNX y PyTorch se comprobó con una sola imagen.
-- Las pruebas del rastreador usan secuencias sintéticas; no hay métricas de seguimiento (HOTA, IDF1) sobre video real.
+# VI. CONCLUSIÓN
 
-# VI. CONCLUSIONES Y TRABAJO FUTURO
+Sabueso pasó de una base ejecutable a un sistema desplegado en el dock del Go2 que captura, cuenta los frutos, registra cada captura y la muestra en la web por hilera y zona. RF3 y RF6 están implementados, RFN4 queda muy por debajo de su límite y las 54 pruebas automatizadas pasan. En el robot se verificaron el despliegue, la red y la inferencia; el flujo completo se verificó en el PC con el mismo código.
 
-En la Parte 3, Sabueso pasó de una base ejecutable a un sistema que se despliega en el dock del robot y cubre la captura, el conteo de frutos, el registro y la consulta web. En el Go2 se verificaron el despliegue, la red y la inferencia del detector sobre la cámara frontal; el flujo completo se verificó en el PC con el mismo código. La API no pierde ni duplica capturas, y la web muestra el resumen, el mapa, la ficha y el historial que el agricultor usa para decidir dónde revisar. RF3 y RF6 están implementados, CU2 a CU4 funcionan con sus rutas alternativas, RFN4 queda muy por debajo de su límite y las 54 pruebas automatizadas pasan.
-
-El sistema todavía no cumple la línea base completa. Sin patrullaje autónomo ni módulo de seguridad, RF1 y RFN5 siguen pendientes y el operario debe mover el robot con el control remoto. Tampoco hay detección de maleza ni de deterioro del follaje (RF4, RF5, RFN1 y RFN3), por falta de datos con licencia verificada. El detector tampoco se ha medido con imágenes del Go2, y según 5.2 el error total bajo del conjunto externo esconde errores por imagen mayores al umbral, así que RFN2 solo se puede aceptar con datos del predio.
-
-El trabajo pendiente, en orden de prioridad, es el siguiente:
-
-1. Capturar y etiquetar entre 1.000 y 3.000 cuadros del Go2 en el invernadero, separando hileras o fechas completas para la prueba, y medir RFN2 con conteo manual por zona.
-2. Medir la inferencia con CUDA en el dock y la coexistencia del recorrido con la transmisión anotada.
-3. Implementar el movimiento a través de un único módulo de seguridad y verificar RFN5 en un entorno supervisado.
-4. Obtener datos de maleza y follaje, entrenar esos detectores y medir RFN1 y RFN3.
-5. Evaluar la usabilidad con el cliente mediante tareas y la escala SUS [17], cuyo puntaje se interpreta con la escala de adjetivos de Bangor et al. [18], y cronometrar una instalación hecha por un tercero para RFN7.
+Para cumplir la línea base faltan el patrullaje autónomo con su módulo de seguridad (RF1 y RFN5), la detección de maleza y de deterioro del follaje (RF4, RF5, RFN1 y RFN3) y la validación del conteo con imágenes del Go2 en el invernadero (RFN2). Los siguientes pasos son capturar y etiquetar cuadros del Go2 en Pampa Concordia para medir RFN2 con conteo manual por zona, medir la inferencia con CUDA en el dock, implementar el movimiento con su módulo de seguridad, y evaluar la usabilidad con la escala SUS [17], [18] y cronometrar una instalación hecha por un tercero (RFN7).
 
 # VII. REFERENCIAS
 
