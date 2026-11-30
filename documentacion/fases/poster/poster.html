@@ -977,7 +977,7 @@ margin: 20px auto;
 
     <div class="title-block">
       <h1 class="title">Sabueso: monitoreo terrestre del cultivo de tomate con el robot Unitree Go2</h1>
-      <div class="subtitle">El robot recorre las hileras, cuenta frutos verdes y maduros, y muestra zonas por revisar.</div>
+      <div class="subtitle">Con el Go2 guiado por las hileras, Sabueso cuenta frutos y muestra qué zonas revisar.</div>
       <div class="authors-line">
         Cristian Huanca &middot; Cristhian Sanchez
         <span class="aff">Profesor: Diego Aracena Pizarro &middot; Universidad de Tarapacá &middot; Proyecto IV, 2026</span>
@@ -996,13 +996,13 @@ margin: 20px auto;
   <div class="body-grid" data-measure-role="body">
     <div class="column" data-measure-role="column">
       <section class="card highlight" data-measure-role="card">
-        <div class="section-title"><span class="num">1</span><span class="st-text">El problema en terreno</span></div>
+        <div class="section-title"><span class="num">1</span><span class="st-text">El problema</span></div>
         <p class="body-text">En Pampa Concordia, el seguimiento del tomate depende de recorridos manuales. Las anotaciones no se comparan entre visitas, y se pierden los conteos por madurez y el historial de cada zona.</p>
-        <div class="callout"><strong>Sabueso reúne</strong> evidencia visual por hilera y zona para decidir dónde revisar. Apoya la inspección; no diagnostica enfermedades.</div>
+        <div class="callout">Sabueso guarda fotos y conteos por hilera y zona para que el agricultor decida dónde revisar. No diagnostica enfermedades.</div>
       </section>
 
       <section class="card" data-measure-role="card">
-        <div class="section-title"><span class="num">2</span><span class="st-text">Del cuadro a la zona</span></div>
+        <div class="section-title"><span class="num">2</span><span class="st-text">Cómo funciona</span></div>
         <p class="body-text">El operario guía el Go2 con el control remoto. El dock procesa cada cuadro y registra la captura para consultarla en la web.</p>
         <div class="flow-strip">
           <div class="step"><span class="step-name">01 · Cámara</span>Cuadro frontal</div>
@@ -1044,7 +1044,7 @@ margin: 20px auto;
           <div><strong>Detector:</strong> AerialYield-T2M, 95 imágenes de otro invernadero; sesiones compartidas con entrenamiento, por lo que el mAP puede ser optimista.</div>
           <div><strong>Conteo:</strong> 95 imágenes a 960 px, sin seguimiento. El error mediano por imagen fue 11,4&nbsp;%; el total de −4,5&nbsp;% oculta errores que se compensan.</div>
           <div><strong>Ficha:</strong> medida en el PC de desarrollo, con 200 zonas y 200.000 capturas sintéticas.</div>
-          <div><strong>Registro y pruebas:</strong> integración en PC, sin robot; 3 capturas quedaron en cola con la API apagada y el reenvío no duplicó filas. Las 54 pruebas pasan entre Linux y Windows; queda un defecto conocido: la API no cierra sus conexiones SQLite.</div>
+          <div><strong>Registro y pruebas:</strong> integración en PC, sin robot; 3 capturas quedaron en cola con la API apagada y el reenvío no duplicó filas. Las 54 pruebas pasan repartidas entre Linux y Windows; defecto conocido: la API no cierra sus conexiones SQLite.</div>
         </div>
       </section>
 
@@ -1063,7 +1063,7 @@ margin: 20px auto;
       </section>
 
       <section class="card card--tune-b" data-measure-role="card">
-        <div class="section-title"><span class="num">6</span><span class="st-text">Lo que falta validar</span></div>
+        <div class="section-title"><span class="num">6</span><span class="st-text">Lo que falta</span></div>
         <ul>
           <li>Navegación autónoma con módulo de seguridad: hoy el operario guía el robot con el control.</li>
           <li>Detección de maleza y de señales de deterioro en las hojas.</li>

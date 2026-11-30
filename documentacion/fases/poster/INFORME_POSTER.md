@@ -36,6 +36,8 @@ Dos columnas en A1 vertical, con el verde de la plataforma web de Sabueso como c
 | Fuentes Charter e Inter no instaladas | Respaldo con Georgia y Arial, que están en la lista blanca de posterly e instaladas en Windows |
 | Marca de posterly pegada al título («Go2⊕») | Se quitó; la marca de la esquina, que es obligatoria, se mantiene |
 | «Incidencia de limpieza de pruebas» | Se corrigió a defecto de la API, que no cierra sus conexiones SQLite, como indica el informe |
+| Redacción con giros de texto automático (bajada larga, negritas decorativas en el recuadro, títulos de bloque largos) | Pasada con la skill humanizer: bajada en una línea, recuadro sin negrita y títulos «El problema», «Cómo funciona» y «Lo que falta» |
+| «Las 54 pruebas pasan entre Linux y Windows» daba a entender que cada sistema pasa las 54 | «Repartidas entre Linux y Windows»: según el informe, 40 pasan en Linux y 37 en Windows, y juntas cubren las 54 |
 
 ## Resultado de las compuertas
 
