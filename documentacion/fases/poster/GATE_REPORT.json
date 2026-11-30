@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "skill": "posterly",
+  "timestamp": "2026-11-30T04:30:06Z",
+  "poster_html": "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\poster.html",
+  "canvas": {
+    "source": "page-rule",
+    "width_cm": 59.4,
+    "height_cm": 84.1,
+    "orientation": "portrait",
+    "source_url": null
+  },
+  "overall": "PASS",
+  "hard_failures": 0,
+  "warnings": 0,
+  "soft_advisories": 10,
+  "gates": [
+    {
+      "name": "preflight",
+      "severity": "hard",
+      "status": "PASS",
+      "command": [
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.venvs\\posterly\\Scripts\\python.exe",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.codex\\skills\\posterly\\tools\\poster_check.py",
+        "preflight",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\poster.html"
+      ],
+      "summary": {
+        "exit_code": 0,
+        "tail": "[preflight] C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\poster.html\n  problems: 0   warnings: 0\n[preflight] PASS"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "style",
+      "severity": "hard",
+      "status": "PASS",
+      "command": [
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.venvs\\posterly\\Scripts\\python.exe",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.codex\\skills\\posterly\\tools\\style_check.py",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\poster.html",
+        "--tokens",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\design_tokens.json",
+        "--json",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\style_check.json"
+      ],
+      "summary": {
+        "gate": "style",
+        "status": "PASS",
+        "rules": [
+          {
+            "id": 1,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 2,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 3,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 4,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "2 hue cluster(s), all within 22 deg of the palette"
+          },
+          {
+            "id": 5,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 6,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 7,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 8,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 9,
+            "severity": "warn",
+            "status": "PASS",
+            "detail": "9 --fs-* token(s) defined"
+          },
+          {
+            "id": 10,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 11,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 12,
+            "severity": "warn",
+            "status": "PASS",
+            "detail": "dark area = 0.0% of poster (<= 8%)"
+          },
+          {
+            "id": 13,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          },
+          {
+            "id": 14,
+            "severity": "hard",
+            "status": "PASS",
+            "detail": "ok"
+          }
+        ]
+      },
+      "artifacts": [
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\style_check.json"
+      ]
+    },
+    {
+      "name": "asset",
+      "severity": "hard",
+      "status": "NOT_RUN",
+      "command": [],
+      "summary": {
+        "not_run": "no --manifest: real-figure provenance gate opted out (NOT verified)"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "measure",
+      "severity": "hard",
+      "status": "PASS",
+      "command": [
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.venvs\\posterly\\Scripts\\python.exe",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.codex\\skills\\posterly\\tools\\poster_check.py",
+        "measure",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\poster.html"
+      ],
+      "summary": {
+        "exit_code": 0,
+        "tail": "[measure] viewport = 2245 x 3179 px\n[measure] columns found: 2\n  col0    last-card-bottom =  3034.69 px\n  col1    last-card-bottom =  3034.55 px\n  spread = 0.14 px   (target < 5.0 px)\n  intercard gap in [37.78 (col0), 37.78 (col0)] px   (target [12.0, 50.0])\n  gap -> footer in [40.88, 41.02] px   (target [30.0, 50.0])\n[measure] PASS"
+      },
+      "artifacts": []
+    },
+    {
+      "name": "polish",
+      "severity": "soft",
+      "status": "PASS",
+      "command": [
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.venvs\\posterly\\Scripts\\python.exe",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\.codex\\skills\\posterly\\tools\\poster_check.py",
+        "polish",
+        "C:\\Users\\alumnos.LAPTOP-LGABPBVS\\Downloads\\p4\\sabueso\\documentacion\\fases\\poster\\poster.html",
+        "--widow-fill",
+        "0.5"
+      ],
+      "summary": {
+        "exit_code": 0,
+        "tail": "  WARN: WIDOW: <figcaption class='caption'> wraps to a stranded last line that fills only 28% of the typeset width ('tomadas por el Go2.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...s de AerialYield-T2M; no son capturas tomadas por el Go2.'.\n  WARN: WIDOW: <li class=''> wraps to a stranded last line that fills only 28% of the typeset width ('contado una vez.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...tura y frutos verdes y maduros, cada uno contado una vez.'.\n  WARN: WIDOW: <li class=''> wraps to a stranded last line that fills only 31% of the typeset width ('el invernadero.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '... el conteo con im\\xe1genes del propio Go2 en el invernadero.'.\n  WARN: WIDOW: <span class='kb-label'> wraps to a stranded last line that fills only 47% of the typeset width ('del dock'), a runt (SKILL.md Gate B) (unlisted block type: up to four tail units, or prose with >=3 lines and >=20 words -- confirm by eye). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: 'por cuadro \\xb7 CPU del dock'.\n  WARN: WIDOW: <div class=''> wraps to a stranded last line that fills only 29% of the typeset width ('capturas sint\\xe9ticas.'), a runt (SKILL.md Gate B) (unlisted block type: up to four tail units, or prose with >=3 lines and >=20 words -- confirm by eye). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '... desarrollo, con 200 zonas y 200.000 capturas sint\\xe9ticas.'.\n  WARN: WIDOW: <div class=''> wraps to a stranded last line that fills only 25% of the typeset width ('conexiones SQLite.'), a runt (SKILL.md Gate B) (unlisted block type: up to four tail units, or prose with >=3 lines and >=20 words -- confirm by eye). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...defecto conocido: la API no cierra sus conexiones SQLite.'.\n  WARN: IDENTITY/WOVEN: no woven identity mark (data-ps-mark=\"woven\") -- add one registration-mark glyph riding EXISTING content (a best/target marker, a terminal period, an inline bullet, ...); it is the second identity layer beyond the always-on corner signature. Never let it solely carry a scientific claim (Ours/Best/target must stay readable from text or table styling).\n[polish] OK (warnings only)"
+      },
+      "artifacts": [],
+      "advisories": 10,
+      "advisory_lines": [
+        "WARN: FIG/SQUARE: 'assets/qr_repositorio.png' (AR=1.00) at 14% of card width -- square figures sit better at 55-75%.",
+        "WARN: WIDOW: <p class='body-text'> wraps to a stranded last line that fills only 17% of the typeset width ('cada zona.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...rden los conteos por madurez y el historial de cada zona.'.",
+        "WARN: WIDOW: <p class='body-text'> wraps to a stranded last line that fills only 12% of the typeset width ('una vez.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...te que aparece en varias capturas se cuenta solo una vez.'.",
+        "WARN: WIDOW: <figcaption class='caption'> wraps to a stranded last line that fills only 28% of the typeset width ('tomadas por el Go2.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...s de AerialYield-T2M; no son capturas tomadas por el Go2.'.",
+        "WARN: WIDOW: <li class=''> wraps to a stranded last line that fills only 28% of the typeset width ('contado una vez.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...tura y frutos verdes y maduros, cada uno contado una vez.'.",
+        "WARN: WIDOW: <li class=''> wraps to a stranded last line that fills only 31% of the typeset width ('el invernadero.'), a runt (SKILL.md Gate B). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '... el conteo con im\\xe1genes del propio Go2 en el invernadero.'.",
+        "WARN: WIDOW: <span class='kb-label'> wraps to a stranded last line that fills only 47% of the typeset width ('del dock'), a runt (SKILL.md Gate B) (unlisted block type: up to four tail units, or prose with >=3 lines and >=20 words -- confirm by eye). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: 'por cuadro \\xb7 CPU del dock'.",
+        "WARN: WIDOW: <div class=''> wraps to a stranded last line that fills only 29% of the typeset width ('capturas sint\\xe9ticas.'), a runt (SKILL.md Gate B) (unlisted block type: up to four tail units, or prose with >=3 lines and >=20 words -- confirm by eye). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '... desarrollo, con 200 zonas y 200.000 capturas sint\\xe9ticas.'.",
+        "WARN: WIDOW: <div class=''> wraps to a stranded last line that fills only 25% of the typeset width ('conexiones SQLite.'), a runt (SKILL.md Gate B) (unlisted block type: up to four tail units, or prose with >=3 lines and >=20 words -- confirm by eye). Fix by REWORDING first: expand or trim a few words so the break lands on a phrase boundary and the last line carries more of the measure (if alignment is already tuned, swap a word for a longer synonym to keep the line count). On a CENTERED heading/title use text-wrap: balance instead. &nbsp;-glue is a LAST RESORT for a leading marker or a tight stat cell only -- glue at most two tokens; never chain more (a fused multi-word unit wraps early and tears a hole in the line above -- the GLUE-CHAIN gate flags it). Context: '...defecto conocido: la API no cierra sus conexiones SQLite.'.",
+        "WARN: IDENTITY/WOVEN: no woven identity mark (data-ps-mark=\"woven\") -- add one registration-mark glyph riding EXISTING content (a best/target marker, a terminal period, an inline bullet, ...); it is the second identity layer beyond the always-on corner signature. Never let it solely carry a scientific claim (Ours/Best/target must stay readable from text or table styling)."
+      ]
+    }
+  ]
+}
