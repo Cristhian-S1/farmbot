@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arquitectura implementada de Sabueso</title><style>body{margin:0;padding:16px;background:#fff;font-family:Arial,Helvetica,sans-serif}svg{max-width:100%;height:auto;display:block;margin:0 auto}</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" role="img" aria-labelledby="t d" font-family="Arial, Helvetica, sans-serif">
+  <title id="t">Arquitectura implementada de Sabueso</title>
+  <desc id="d">El Go2 entrega video al dock Jetson, donde cámara, detección, seguimiento y registro envían capturas a la API Flask con SQLite. La web React consulta la API y el video MJPEG por la red Wi-Fi de campo. Un PC con GPU entrena el modelo y un PC de operador despliega por SSH. El movimiento sigue a cargo del control remoto físico.</desc>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5c99"/></marker>
+    <style>
+      .caja{fill:#f2f4f5;stroke:#222;stroke-width:2}
+      .det{fill:#e8f0f8;stroke:#1f5c99;stroke-width:2}
+      .ext{fill:#f2f4f5;stroke:#222;stroke-width:2;stroke-dasharray:7 5}
+      .pend{fill:#fafafa;stroke:#9aa3a8;stroke-width:2;stroke-dasharray:7 5}
+      .grupo{fill:none;stroke:#b8c0c5;stroke-width:2;stroke-dasharray:8 6}
+      .tit{font-size:17px;font-weight:bold;fill:#111;text-anchor:middle}
+      .sub{font-size:13px;fill:#444;text-anchor:middle}
+      .gtit{font-size:14px;font-weight:bold;fill:#444}
+      .lin{stroke:#444;stroke-width:2;fill:none;marker-end:url(#f)}
+      .azul{stroke:#1f5c99;stroke-width:2.5;fill:none;marker-end:url(#fa)}
+      .et{font-size:13px;fill:#222}
+      .gris{font-size:13px;fill:#7a8388;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="1000" height="640" fill="#fff"/>
+  <text x="30" y="38" font-size="24" font-weight="bold" fill="#111">Arquitectura implementada (noviembre de 2026)</text>
+
+  <!-- Go2 -->
+  <rect class="ext" x="30" y="90" width="170" height="90" rx="6"/>
+  <text class="tit" x="115" y="122">Go2 EDU</text>
+  <text class="sub" x="115" y="143">cámara frontal</text>
+  <text class="sub" x="115" y="161">H264 por RTP multicast</text>
+  <rect class="pend" x="30" y="215" width="170" height="80" rx="6"/>
+  <text class="gris" x="115" y="245">movimiento: control</text>
+  <text class="gris" x="115" y="263">remoto del operario</text>
+  <text class="gris" x="115" y="281">(sin código de navegación)</text>
+
+  <!-- Dock -->
+  <rect class="grupo" x="250" y="64" width="485" height="430" rx="10"/>
+  <text class="gtit" x="266" y="86">DOCK JETSON ORIN · Python 3.8 · 192.168.123.18</text>
+  <rect class="caja" x="270" y="100" width="200" height="62" rx="6"/>
+  <text class="tit" x="370" y="126">camara</text><text class="sub" x="370" y="146">OpenCV + GStreamer</text>
+  <rect class="det" x="270" y="185" width="200" height="62" rx="6"/>
+  <text class="tit" x="370" y="211" fill="#1f5c99">deteccion</text><text class="sub" x="370" y="231">ONNX Runtime · sabueso.onnx</text>
+  <rect class="caja" x="270" y="270" width="200" height="62" rx="6"/>
+  <text class="tit" x="370" y="296">seguimiento</text><text class="sub" x="370" y="316">húngaro · 2 etapas · CMC</text>
+  <rect class="caja" x="270" y="355" width="200" height="62" rx="6"/>
+  <text class="tit" x="370" y="381">recorrido + registro</text><text class="sub" x="370" y="401">UUID · cola local de envíos</text>
+  <rect class="caja" x="500" y="100" width="200" height="62" rx="6"/>
+  <text class="tit" x="600" y="126">transmision</text><text class="sub" x="600" y="146">MJPEG con números · 8080</text>
+  <rect class="caja" x="500" y="270" width="200" height="62" rx="6"/>
+  <text class="tit" x="600" y="296">API Flask · 5000</text><text class="sub" x="600" y="316">control de recorrido</text>
+  <rect class="caja" x="500" y="414" width="200" height="72" rx="6"/>
+  <text class="tit" x="600" y="442">SQLite + fotos</text><text class="sub" x="600" y="462">9 tablas · hilera–zona</text><text class="sub" x="600" y="478">compartidas con Centinela</text>
+
+  <line class="lin" x1="200" y1="131" x2="268" y2="131"/>
+  <text class="et" x="206" y="122">video</text>
+  <line class="lin" x1="370" y1="162" x2="370" y2="183"/>
+  <line class="lin" x1="370" y1="247" x2="370" y2="268"/>
+  <line class="lin" x1="370" y1="332" x2="370" y2="353"/>
+  <path class="lin" d="M470 390 H540 V334"/>
+  <text class="et" x="548" y="360">POST /api/capturas</text>
+  <line class="lin" x1="682" y1="332" x2="682" y2="412"/>
+  <text class="et" x="626" y="400">guardar</text>
+
+  <path class="lin" d="M500 318 H486 V372 H472" stroke-dasharray="5 4"/>
+  <text class="et" x="500" y="262">discontinua: la API inicia y detiene</text>
+
+  <line class="lin" x1="470" y1="131" x2="498" y2="131"/>
+
+  <!-- Field network and client -->
+  <rect class="grupo" x="760" y="64" width="215" height="300" rx="10"/>
+  <text class="gtit" x="776" y="86">RED WI-FI DE CAMPO</text>
+  <rect class="ext" x="780" y="100" width="175" height="70" rx="6"/>
+  <text class="tit" x="867" y="128">Router 2,4 GHz</text><text class="sub" x="867" y="148">DHCP, sin Internet</text>
+  <rect class="caja" x="780" y="250" width="175" height="90" rx="6"/>
+  <text class="tit" x="867" y="280">Agricultor</text><text class="sub" x="867" y="300">navegador · React</text><text class="sub" x="867" y="318">mapa, ficha, historial</text>
+  <path class="azul" d="M700 131 H740 V200 H865 V248"/>
+  <text class="et" x="706" y="122" fill="#1f5c99">video</text>
+  <path class="azul" d="M700 301 H778"/>
+  <text class="et" x="706" y="292" fill="#1f5c99" font-size="12">consultas</text>
+
+
+  <!-- Support machines -->
+  <rect class="caja" x="270" y="540" width="200" height="70" rx="6"/>
+  <text class="tit" x="370" y="568">PC con GPU</text><text class="sub" x="370" y="588">ml/: entrena y exporta ONNX</text>
+  <rect class="caja" x="500" y="540" width="200" height="70" rx="6"/>
+  <text class="tit" x="600" y="568">PC del operador</text><text class="sub" x="600" y="588">web y despliegue por SSH</text>
+  <line class="lin" x1="370" y1="540" x2="370" y2="496"/>
+  <text class="et" x="378" y="522">modelo .onnx</text>
+  <line class="lin" x1="600" y1="540" x2="600" y2="496"/>
+  <text class="et" x="608" y="522">código y web</text>
+
+  <text x="30" y="350" font-size="12.5" fill="#555">Línea discontinua: hardware</text>
+  <text x="30" y="368" font-size="12.5" fill="#555">externo o bloque sin código.</text>
+  <text x="30" y="386" font-size="12.5" fill="#1f5c99">Azul: ruta de consulta.</text>
+</svg>
+</body></html>
