@@ -13,8 +13,11 @@ Puede correr junto a un recorrido: la cámara es multicast y admite varios lecto
 | POST /seguimiento/reiniciar   | Vuelve a contar los frutos desde cero                  |
 
 El seguimiento (detector + rastreador) solo trabaja mientras alguien mira
-/video?seguimiento=1: sin espectadores no consume CPU. Al volver a mirarlo tras
-una pausa, el conteo empieza de nuevo.
+/video?seguimiento=1: sin espectadores no consume CPU. El conteo se conserva
+durante la pausa y solo vuelve a cero con POST /seguimiento/reiniciar: al volver
+a mirar, los frutos que siguen a la vista recuperan su número en vez de contarse
+otra vez. Entre un análisis y el siguiente (~1 s en la CPU del dock), las cajas se
+desplazan con el movimiento de la cámara para seguir a cada tomate en el video.
 """
 import argparse
 import json
@@ -27,7 +30,7 @@ import cv2
 
 import config
 from camara import CamaraFrontal
-from seguimiento import Rastreador, estimar_desplazamiento
+from seguimiento import crear_rastreador, desplazar, estimar_desplazamiento
 
 # Si no llega un cuadro nuevo en este tiempo, se informa que no hay video.
 SIN_VIDEO_S = 3.0
@@ -56,15 +59,27 @@ class Codificador:
             return self._jpeg
 
 
+def crear_detector_seguimiento():
+    from deteccion import Detector
+
+    # El rastreador recibe también las detecciones dudosas para no perder frutos que ya sigue.
+    return Detector(umbral=config.UMBRAL_SEGUIMIENTO)
+
+
 class Seguimiento:
     """Analiza en un hilo el último cuadro con el detector y el rastreador, y dibuja encima
-    de cada cuadro del video las cajas del último análisis con el número de cada fruto."""
+    de cada cuadro del video las cajas del último análisis con el número de cada fruto.
 
-    def __init__(self, camara, crear_detector=None):
+    `hilo=False` no arranca el hilo de análisis: las pruebas llaman a `analizar` directamente."""
+
+    def __init__(self, camara, crear_detector=None, hilo=True):
         self.camara = camara
-        self._crear_detector = crear_detector
+        self._crear_detector = crear_detector or crear_detector_seguimiento
         self._detector = None
         self._lock = threading.Lock()
+        # Aparte del de análisis: la correlación de fase y el JPEG de cada cuadro del video no
+        # deben bloquear la actualización del rastreador.
+        self._lock_jpeg = threading.Lock()
         self._rastreador = None
         self._seguidos = []
         self._anterior = None
@@ -74,10 +89,8 @@ class Seguimiento:
         self._reiniciar = False
         self._error_detector = False
         self._jpeg, self._marca = None, 0.0
-        threading.Thread(target=self._bucle, daemon=True).start()
-
-    def _nuevo_rastreador(self):
-        return Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS)
+        if hilo:
+            threading.Thread(target=self._bucle, daemon=True).start()
 
     def usar(self):
         self._ultimo_uso = time.monotonic()
@@ -92,11 +105,7 @@ class Seguimiento:
         marca_analizada = 0.0
         while True:
             if not self.activo():
-                # Al volver a mirar se empieza de nuevo: las pistas viejas ya no sirven.
-                with self._lock:
-                    self._rastreador, self._seguidos, self._fps = None, [], 0.0
-                    self._anterior = None
-                    self._desplazamiento = (0.0, 0.0)
+                self.pausar()
                 time.sleep(0.2)
                 continue
             cuadro, marca = self.camara.ultimo_cuadro()
@@ -104,46 +113,70 @@ class Seguimiento:
                 time.sleep(0.02)
                 continue
             marca_analizada = marca
-            inicio = time.monotonic()
-            try:
-                if self._detector is None:
-                    if self._crear_detector:
-                        self._detector = self._crear_detector()
-                    else:
-                        from deteccion import Detector
-
-                        self._detector = Detector()
-                detecciones = self._detector.detectar(cuadro)
-            except Exception:
-                logging.exception("falló el detector (%s)", config.BACKEND_DETECCION)
-                with self._lock:
-                    self._detector = self._rastreador = None
-                    self._seguidos, self._fps = [], 0.0
-                    self._error_detector = True
+            if not self.analizar(cuadro):
                 time.sleep(3)
-                continue
+
+    def pausar(self):
+        """Sin espectadores no se analiza, pero el rastreador y su conteo se conservan."""
+        with self._lock:
+            self._seguidos, self._fps = [], 0.0
+            # Tras la pausa la escena puede haber cambiado: no se compensa la cámara a través
+            # de ella. Las pistas viejas se reencuentran por posición o caducan solas.
+            self._anterior = None
+            self._desplazamiento = (0.0, 0.0)
+
+    def analizar(self, cuadro):
+        """Detecta y rastrea un cuadro. Devuelve False si falló el detector."""
+        inicio = time.monotonic()
+        try:
+            if self._detector is None:
+                self._detector = self._crear_detector()
+            detecciones = self._detector.detectar(cuadro)
+        except Exception:
+            logging.exception("falló el detector (%s)", config.BACKEND_DETECCION)
             with self._lock:
-                self._error_detector = False
-                if self._rastreador is None or self._reiniciar:
-                    self._rastreador, self._reiniciar = self._nuevo_rastreador(), False
-                    self._anterior = None
-                desplazamiento = (0.0, 0.0)
-                if config.SEGUIMIENTO_CMC and self._anterior is not None:
-                    desplazamiento, _ = estimar_desplazamiento(self._anterior, cuadro)
-                self._desplazamiento = desplazamiento
-                self._anterior = cuadro.copy()
-                self._seguidos = self._rastreador.actualizar(detecciones, desplazamiento)
-                duracion = max(time.monotonic() - inicio, 1e-3)
-                self._fps = 1.0 / duracion if not self._fps else 0.8 * self._fps + 0.2 / duracion
+                self._detector = self._rastreador = None
+                self._seguidos, self._fps = [], 0.0
+                self._error_detector = True
+            return False
+        with self._lock:
+            self._error_detector = False
+            if self._rastreador is None or self._reiniciar:
+                self._rastreador, self._reiniciar = crear_rastreador(), False
+                self._anterior = None
+            desplazamiento = (0.0, 0.0)
+            if config.SEGUIMIENTO_CMC and self._anterior is not None:
+                desplazamiento, _ = estimar_desplazamiento(self._anterior, cuadro)
+            self._desplazamiento = desplazamiento
+            self._anterior = cuadro.copy()
+            self._seguidos = self._rastreador.actualizar(detecciones, desplazamiento)
+            duracion = max(time.monotonic() - inicio, 1e-3)
+            self._fps = 1.0 / duracion if not self._fps else 0.8 * self._fps + 0.2 / duracion
+        return True
+
+    def seguidos_en(self, cuadro):
+        """Frutos del último análisis con sus cajas llevadas a `cuadro`, un cuadro posterior del
+        video. El detector tarda ~1 s; sin esto, si la cámara se mueve, las cajas quedan atrás
+        del tomate hasta el siguiente análisis."""
+        with self._lock:
+            seguidos, analizado = self._seguidos, self._anterior
+        if not seguidos or not config.SEGUIMIENTO_CMC or analizado is None:
+            return seguidos
+        (dx, dy), _ = estimar_desplazamiento(analizado, cuadro)
+        if not (dx or dy):
+            return seguidos
+        alto, ancho = cuadro.shape[:2]
+        return desplazar(seguidos, dx, dy, ancho, alto)
 
     def jpeg(self):
         """Último cuadro con las cajas del último análisis, en JPEG."""
         cuadro, marca = self.camara.ultimo_cuadro()
         if cuadro is None:
             return None
-        with self._lock:
+        with self._lock_jpeg:
             if marca != self._marca:
-                dibujado = self._detector.dibujar(cuadro, self._seguidos) if self._detector else cuadro
+                detector = self._detector
+                dibujado = detector.dibujar(cuadro, self.seguidos_en(cuadro)) if detector else cuadro
                 ok, buf = cv2.imencode(".jpg", dibujado, [cv2.IMWRITE_JPEG_QUALITY, config.CALIDAD_JPEG])
                 if ok:
                     self._jpeg, self._marca = buf.tobytes(), marca

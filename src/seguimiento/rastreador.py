@@ -75,6 +75,20 @@ def asignar(puntajes, minimo=0.0):
     return [(i, j) for i, j in pares if puntajes[i][j] > minimo]
 
 
+def desplazar(seguidos, dx, dy, ancho, alto):
+    """Mueve las cajas de `seguidos` (dx, dy) píxeles, las recorta al cuadro de `ancho` x `alto`
+    y descarta las que quedan fuera. Sirve para llevar las cajas de un análisis a un cuadro
+    posterior del video cuando la cámara se movió entre ambos."""
+    salida = []
+    for s in seguidos:
+        x1, y1, x2, y2 = s.caja
+        x1, x2 = max(int(round(x1 + dx)), 0), min(int(round(x2 + dx)), ancho)
+        y1, y2 = max(int(round(y1 + dy)), 0), min(int(round(y2 + dy)), alto)
+        if x2 > x1 and y2 > y1:
+            salida.append(s._replace(caja=(x1, y1, x2, y2)))
+    return salida
+
+
 def grupo(clase):
     """'tomate_verde' → 'tomate'; 'maleza' → 'maleza'."""
     return clase.split("_", 1)[0]

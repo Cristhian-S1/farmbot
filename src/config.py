@@ -24,10 +24,14 @@ UMBRAL_DETECCION = float(os.environ.get("SABUESO_UMBRAL", "0.5"))
 BACKEND_DETECCION = os.environ.get("SABUESO_BACKEND", "cpu")
 
 # Seguimiento de frutos entre cuadros (src/seguimiento): detecciones para confirmar un
-# fruto y análisis seguidos sin verlo antes de olvidarlo. Con ~2 análisis por segundo en el
-# dock, 5 análisis son unos 2,5 s.
+# fruto y análisis seguidos sin verlo antes de olvidarlo. Con el modelo P3 en la CPU del dock
+# hay de 1 a 2 análisis por segundo, así que 5 análisis son de 2,5 a 5 s.
 SEGUIMIENTO_MIN_GOLPES = int(os.environ.get("SABUESO_SEGUIMIENTO_MIN_GOLPES", "2"))
 SEGUIMIENTO_MAX_PERDIDOS = int(os.environ.get("SABUESO_SEGUIMIENTO_MAX_PERDIDOS", "5"))
+# Las detecciones entre este puntaje y UMBRAL_DETECCION no crean frutos nuevos, pero mantienen
+# el número de uno que ya se sigue (asociación en dos etapas). Sin ellas, un tomate que baja
+# un momento de UMBRAL_DETECCION (hoja, desenfoque) pierde su número y se cuenta otra vez.
+UMBRAL_SEGUIMIENTO = min(float(os.environ.get("SABUESO_SEGUIMIENTO_UMBRAL", "0.3")), UMBRAL_DETECCION)
 # Compensar el movimiento global de la cámara entre análisis (correlación de fase).
 SEGUIMIENTO_CMC = os.environ.get("SABUESO_SEGUIMIENTO_CMC", "1") != "0"
 

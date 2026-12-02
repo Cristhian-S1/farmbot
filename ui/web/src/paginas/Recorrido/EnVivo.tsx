@@ -83,7 +83,7 @@ export default function EnVivo() {
       }
       pie={
         conSeguimiento
-          ? 'Cámara frontal del Go2. Cada fruto lleva su número mientras sigue a la vista; el conteo empieza al abrir el video.'
+          ? 'Cámara frontal del Go2. Cada tomate lleva su número mientras se le sigue y se cuenta una sola vez; el conteo se mantiene hasta «Contar desde cero».'
           : 'Cámara frontal del Go2.'
       }
     >

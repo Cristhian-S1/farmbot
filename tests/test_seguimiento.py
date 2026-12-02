@@ -1,6 +1,9 @@
 """Rastreador de frutos (src/seguimiento): números estables, sin falsos positivos de un cuadro."""
-from deteccion.detector import Deteccion
-from seguimiento import Rastreador
+import numpy as np
+
+import config
+from deteccion.detector import Deteccion, Detector
+from seguimiento import Rastreador, Seguido, crear_rastreador, desplazar
 from seguimiento.movimiento import estimar_desplazamiento
 from seguimiento.rastreador import asignar
 
@@ -89,3 +92,46 @@ def test_estimar_desplazamiento_recupera_el_movimiento_de_la_camara():
     (dx, dy), respuesta = estimar_desplazamiento(cuadro, movido)
     assert abs(dx - 12) <= 1.5 and abs(dy - 5) <= 1.5
     assert respuesta > 0.2
+
+
+def test_desplazar_mueve_recorta_y_descarta_las_cajas_fuera_del_cuadro():
+    seguidos = [Seguido(1, "tomate_verde", 0.9, (10, 10, 50, 50), False),
+                Seguido(2, "tomate_maduro", 0.8, (80, 0, 100, 20), False)]
+    movidos = desplazar(seguidos, 30.4, -5, 100, 60)
+    assert [(s.id, s.caja) for s in movidos] == [(1, (40, 5, 80, 45))]  # el #2 quedó fuera
+    assert movidos[0].clase == "tomate_verde" and seguidos[0].caja == (10, 10, 50, 50)
+
+
+def test_tomate_que_baja_del_umbral_un_rato_no_se_cuenta_otra_vez():
+    """Una hoja tapa a medias un tomate ya contado durante más de max_perdidos análisis."""
+    puntajes = [0.9, 0.9] + [0.4] * 7 + [0.9, 0.9]
+
+    def contar(umbral_detector):
+        sesion = SesionFija()
+        detector = Detector(sesion=sesion, clases=["tomate_verde", "tomate_maduro"], umbral=umbral_detector)
+        rastreador = crear_rastreador()
+        cuadro = np.zeros((240, 320, 3), np.uint8)
+        numeros = []
+        for p in puntajes:
+            sesion.puntaje = p
+            numeros += [s.id for s in rastreador.actualizar(detector.detectar(cuadro))]
+        return rastreador.total, numeros
+
+    # Antes el detector descartaba lo menor a 0,5 y la segunda etapa nunca recibía nada.
+    assert contar(config.UMBRAL_DETECCION)[0] == 2
+    total, numeros = contar(config.UMBRAL_SEGUIMIENTO)
+    assert total == 1 and set(numeros) == {1}
+
+
+def test_crear_rastreador_usa_los_umbrales_de_config():
+    r = crear_rastreador()
+    assert (r.umbral_alta, r.umbral_baja) == (config.UMBRAL_DETECCION, config.UMBRAL_SEGUIMIENTO)
+    assert config.UMBRAL_SEGUIMIENTO <= config.UMBRAL_DETECCION
+
+
+class SesionFija:
+    """Imita onnxruntime con un solo tomate verde fijo y el puntaje que se le indique."""
+    puntaje = 0.9
+
+    def run(self, _, alimentacion):
+        return [np.array([[100, 100, 140, 140]], np.float32), np.array([1]), np.array([self.puntaje], np.float32)]

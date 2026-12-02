@@ -31,7 +31,7 @@ import config
 from camara import CamaraFrontal
 from deteccion import Detector
 from registro import ClienteRegistro
-from seguimiento import Rastreador, estimar_desplazamiento
+from seguimiento import crear_rastreador, estimar_desplazamiento
 
 
 def crear_captura(recorrido_id, detector, detecciones, cuadro, hilera, zona):
@@ -60,9 +60,10 @@ def main():
     args = parser.parse_args()
 
     recorrido_id = args.id or datetime.now().strftime("%Y%m%d-%H%M%S")
-    detector = Detector()
+    # El rastreador recibe también las detecciones dudosas para no perder frutos que ya sigue.
+    detector = Detector(umbral=config.UMBRAL_SEGUIMIENTO)
     camara = CamaraFrontal(config.CAMARA_INTERFAZ, config.CAMARA_GRUPO, config.CAMARA_PUERTO).iniciar()
-    rastreador = Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS)
+    rastreador = crear_rastreador()
     cliente = ClienteRegistro(config.UI_URL, config.PENDIENTES_DIR)
     print("recorrido %s iniciado, registrando en %s" % (recorrido_id, config.UI_URL), flush=True)
     print("detector %s (%s): %s" % (detector.nombre, detector.backend, detector.proveedores), flush=True)
