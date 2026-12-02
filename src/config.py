@@ -24,8 +24,8 @@ UMBRAL_DETECCION = float(os.environ.get("SABUESO_UMBRAL", "0.5"))
 BACKEND_DETECCION = os.environ.get("SABUESO_BACKEND", "cpu")
 
 # Seguimiento de frutos entre cuadros (src/seguimiento): detecciones para confirmar un
-# fruto y análisis seguidos sin verlo antes de olvidarlo. Con el modelo P3 en la CPU del dock
-# hay de 1 a 2 análisis por segundo, así que 5 análisis son de 2,5 a 5 s.
+# fruto y análisis seguidos sin verlo antes de olvidarlo. Con ~1-2 análisis por segundo en la
+# CPU del dock, 5 análisis son de 2,5 a 5 s.
 SEGUIMIENTO_MIN_GOLPES = int(os.environ.get("SABUESO_SEGUIMIENTO_MIN_GOLPES", "2"))
 SEGUIMIENTO_MAX_PERDIDOS = int(os.environ.get("SABUESO_SEGUIMIENTO_MAX_PERDIDOS", "5"))
 # Las detecciones entre este puntaje y UMBRAL_DETECCION no crean frutos nuevos, pero mantienen
