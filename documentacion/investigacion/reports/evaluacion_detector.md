@@ -25,7 +25,7 @@ Fuente de las métricas y configuración. [Historial de ML](../../../ml/README.m
 | Candidato | Hipótesis | Criterio para mantenerlo |
 | --- | --- | --- |
 | Faster R-CNN MobileNetV3-Large FPN, 1280 px | Línea base con pesos y resultados disponibles | Sin degradación por dominio que perjudique el objetivo de conteo. |
-| Faster R-CNN con P3/P4/P5/P6, mismas imágenes y resolución | La característica de mayor resolución y anclas pequeñas ayudan con frutos lejanos | Sube AP small y recall verde. Mida latencia y memoria extra por propuestas y mapas. El código existe, los resultados con P3 quedan por medir. |
+| Faster R-CNN con P3/P4/P5/P6, mismas imágenes y resolución | La característica de mayor resolución y anclas pequeñas ayudan con frutos lejanos | Sube AP small y recall verde. Mida latencia y memoria extra por propuestas y mapas. **Medido (2026-11-26) y entregado:** test mAP@.5 0,820 frente a 0,731, AP@.5 verde 0,775 frente a 0,614 y dron 0,824 frente a 0,639; en la CPU del dock tarda 1,13 s frente a 0,80 s por foto de test. Ver [`ml/README.md`](../../../ml/README.md#variante-p3-entregada). |
 | Detector de una etapa liviano, por ejemplo YOLOX-Nano, con salida adaptada a Sabueso | Reduce latencia y permite evaluar más cuadros. Su resolución debe preservar frutos pequeños. | Iguala criterios de conteo y recall acordados con mejor p95 y consumo. Califique a la resolución candidata, no a partir de las cifras COCO de otro equipo. |
 | Recorte de región útil o teselas con solapamiento | Aumenta píxeles por fruto donde importa | Conserva cobertura y controla duplicados al unir detecciones. Mida el costo extra antes de incorporarlo. |
 
