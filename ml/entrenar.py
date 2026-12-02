@@ -98,6 +98,8 @@ def main():
             amp.scale(perdida).backward()
             amp.step(opt)
             amp.update()
+            if ema is not None:
+                ema.actualizar(modelo)  # por paso: con 0,999 por época el EMA quedaría casi en los pesos iniciales
             perdidas.append(float(perdida.detach()))
         plan.step()
         r = evaluar(modelo, val, d)
@@ -105,7 +107,6 @@ def main():
                     "mAP50_val": r["mAP50"], "mAP_val": r["mAP"]}
         elegido, r_elegido = modelo, r
         if ema is not None:
-            ema.actualizar(modelo)
             r_ema = evaluar(ema.modelo, val, d)
             registro["mAP50_val_ema"], registro["mAP_val_ema"] = r_ema["mAP50"], r_ema["mAP"]
             if r_ema["mAP50"] > r["mAP50"]:

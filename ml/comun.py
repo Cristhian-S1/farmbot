@@ -95,7 +95,7 @@ def agrupar(lote):
 class EMA:
     """Media móvil exponencial de los pesos, para evaluar una versión más estable del modelo.
 
-    Se actualiza una vez por época (o por lote, si se prefiere) y se evalúa en modo eval.
+    Se actualiza tras cada paso del optimizador y se evalúa en modo eval.
     Los buffers enteros (por ejemplo `num_batches_tracked`) se copian tal cual.
     """
 
