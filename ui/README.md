@@ -112,7 +112,11 @@ El recorrido se lanza con el `.venv` del repositorio (`../.venv` junto a `src/`)
 | `POST /api/recorridos` | La web inicia un recorrido: `{"hilera": 2, "zona": 3}` (ambos opcionales) |
 | `GET /api/recorridos/actual` | Si hay un recorrido corriendo y las últimas líneas de su salida |
 | `POST /api/recorridos/actual/detener` | Detiene el recorrido |
+| `POST /api/recorridos/actual/zona` | Cambia la zona activa del recorrido en curso: `{"hilera": 2, "zona": 3}` (se aplica sin reiniciar) |
 | `GET /api/recorridos` | Recorridos con sus totales y zonas por revisar (`zonas_maleza`, `zonas_follaje`), del más reciente al más antiguo |
+| `GET /api/exportar.csv` | Detecciones en CSV de todo o de `?recorrido=` / `?dia=` |
+| `GET /api/zonas/<id>/exportar.csv` | Detecciones en CSV de una zona (mismos filtros) |
+| `GET /api/respaldo` | Copia consistente de la base SQLite (`sqlite3.backup`) |
 | `GET /api/estructura` | Sector, hileras, zonas y catálogo de clases |
 | `GET /api/mapa?recorrido=<id>` | Estado y conteos de cada zona; sin `recorrido`, el último |
 | `GET /api/zonas/<id>?recorrido=<id>` | Ficha de la zona con sus capturas y detecciones |
@@ -138,5 +142,9 @@ Captura que envía el robot:
 ```
 
 `detecciones` puede venir vacía (zona observada sin hallazgos). Si `hilera` o `zona` no corresponden a una zona de `estructura.json`, la captura queda "sin zona" para revisión. Si el robot reenvía una captura desde su cola local, el `id` evita duplicarla.
+
+La API valida la captura antes de guardar (fecha ISO, confianza 0–1, caja ordenada, `analisis` permitido, foto base64 estricta de hasta 5 MB y cuerpo HTTP de hasta 8 MB por defecto). Las fotos se nombran con un hash del `id` para que dos identificadores distintos nunca colisionen. `estructura.json` incluye `clases_evaluadas` (hoy `tomate_verde` y `tomate_maduro`): la web muestra "No evaluado" para los grupos que el modelo aún no cubre.
+
+En `main()` la API marca como incompletos los recorridos que quedaron `en_curso` tras un reinicio. Si `waitress` está instalado (está en `requirements.txt`; en el dock sin internet se usa el servidor de Flask), se sirve con waitress multihilo; `waitress>=2.1.2,<3` es la rama compatible con Python 3.8. Para demo/offline, `SABUESO_DEMO_IMAGEN` (o `SABUESO_DEMO_VIDEO`) y `SABUESO_DEMO_DURACION` hacen que `POST /api/recorridos` lance el recorrido sobre esa fuente simulada.
 
 Clases: `tomate_verde`, `tomate_maduro` (grupo fruto), `maleza`, `follaje_mancha`, `follaje_decoloracion`, `follaje_marchitez` (grupo follaje). Una clase desconocida se guarda en el grupo "otro".

@@ -89,3 +89,24 @@ def test_estimar_desplazamiento_recupera_el_movimiento_de_la_camara():
     (dx, dy), respuesta = estimar_desplazamiento(cuadro, movido)
     assert abs(dx - 12) <= 1.5 and abs(dy - 5) <= 1.5
     assert respuesta > 0.2
+
+
+def test_config_activa_la_segunda_etapa_y_desactiva_cmc_por_defecto():
+    import config
+    import pytest
+
+    assert config.UMBRAL_SEGUIMIENTO == pytest.approx(0.3)
+    assert config.SEGUIMIENTO_UMBRAL_ALTA == pytest.approx(config.UMBRAL_DETECCION)
+    assert config.SEGUIMIENTO_MIN_GOLPES == 3
+    assert config.SEGUIMIENTO_CMC is False
+
+
+def test_segunda_etapa_con_umbral_alto_mantiene_el_numero_con_deteccion_dudosa():
+    r = Rastreador(min_golpes=1, umbral_alta=0.7, umbral_baja=0.3)
+    assert r.actualizar([tomate(0, 0, confianza=0.8)])[0].id == 1
+    seguido = r.actualizar([tomate(2, 0, confianza=0.4)])
+    assert [(s.id, s.clase) for s in seguido] == [(1, "tomate_verde")]
+    assert seguido[0].confianza == 0.4
+    # Una detección dudosa sin pista previa sigue sin crear un número nuevo.
+    r2 = Rastreador(min_golpes=1, umbral_alta=0.7, umbral_baja=0.3)
+    assert r2.actualizar([tomate(0, 0, confianza=0.4)]) == []

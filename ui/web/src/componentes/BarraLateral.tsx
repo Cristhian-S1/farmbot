@@ -40,6 +40,9 @@ export default function BarraLateral({ actual }: { actual: Seccion }) {
           </a>
         ))}
       </nav>
+      <div className="sb-sidebar-foot">
+        <a href="/api/respaldo" download>Respaldo de datos (SQLite)</a>
+      </div>
     </aside>
   )
 }

@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import cv2
 
 import config
-from camara import CamaraFrontal
+from camara import CamaraArchivo, CamaraFrontal
 from seguimiento import Rastreador, estimar_desplazamiento
 
 # Si no llega un cuadro nuevo en este tiempo, se informa que no hay video.
@@ -77,7 +77,9 @@ class Seguimiento:
         threading.Thread(target=self._bucle, daemon=True).start()
 
     def _nuevo_rastreador(self):
-        return Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS)
+        return Rastreador(config.SEGUIMIENTO_MIN_GOLPES, config.SEGUIMIENTO_MAX_PERDIDOS,
+                          umbral_alta=config.SEGUIMIENTO_UMBRAL_ALTA,
+                          umbral_baja=config.UMBRAL_SEGUIMIENTO)
 
     def usar(self):
         self._ultimo_uso = time.monotonic()
@@ -113,7 +115,8 @@ class Seguimiento:
                         from deteccion import Detector
 
                         self._detector = Detector()
-                detecciones = self._detector.detectar(cuadro)
+                detecciones = self._detector.detectar(
+                    cuadro, umbral=min(config.UMBRAL_DETECCION, config.UMBRAL_SEGUIMIENTO))
             except Exception:
                 logging.exception("falló el detector (%s)", config.BACKEND_DETECCION)
                 with self._lock:
@@ -233,12 +236,21 @@ def crear_manejador(camara, codificador, seguimiento):
     return Manejador
 
 
+def crear_camara(imagen=None, video=None):
+    """Cámara real del Go2 o cámara simulada desde archivo (modo demo/offline)."""
+    if imagen or video:
+        return CamaraArchivo(imagen=imagen, video=video).iniciar()
+    return CamaraFrontal(config.CAMARA_INTERFAZ, config.CAMARA_GRUPO, config.CAMARA_PUERTO).iniciar()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Transmisión en vivo de la cámara frontal")
     parser.add_argument("--puerto", type=int, default=config.TRANSMISION_PUERTO)
+    parser.add_argument("--imagen", default=None, help="modo demo: usar una imagen fija como cámara")
+    parser.add_argument("--video", default=None, help="modo demo: usar un video en bucle como cámara")
     args = parser.parse_args()
 
-    camara = CamaraFrontal(config.CAMARA_INTERFAZ, config.CAMARA_GRUPO, config.CAMARA_PUERTO).iniciar()
+    camara = crear_camara(args.imagen, args.video)
     servidor = ThreadingHTTPServer(("0.0.0.0", args.puerto), crear_manejador(camara, Codificador(camara), Seguimiento(camara)))
     print("transmision en http://0.0.0.0:%d/video" % args.puerto, flush=True)
     try:

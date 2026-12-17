@@ -2,5 +2,6 @@
   "sector": "Invernadero A",
   "predio": "Pampa Concordia",
   "hileras": 3,
-  "zonas_por_hilera": 4
+  "zonas_por_hilera": 4,
+  "clases_evaluadas": ["tomate_verde", "tomate_maduro"]
 }

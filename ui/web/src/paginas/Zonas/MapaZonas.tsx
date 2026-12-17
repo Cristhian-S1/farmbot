@@ -34,7 +34,8 @@ export default function MapaZonas({ zonas, seleccionada, onElegir }: Props) {
   }
 
   return (
-    <svg className="sb-map" viewBox={`0 0 ${ANCHO} ${alto}`} role="group" aria-label="Mapa de hileras y zonas">
+    <div className="sb-map-scroll">
+      <svg className="sb-map" viewBox={`0 0 ${ANCHO} ${alto}`} role="group" aria-label="Mapa de hileras y zonas">
       <defs>
         <pattern id="sb-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect className="hatch" width="2.5" height="7" />
@@ -89,6 +90,7 @@ export default function MapaZonas({ zonas, seleccionada, onElegir }: Props) {
           </g>
         )
       })}
-    </svg>
+      </svg>
+    </div>
   )
 }

@@ -53,6 +53,19 @@ La [guía de VirtualBox](documentacion/guias/guia_virtualbox_robot.md) explica c
 - En Linux o WSL, prepare con `bash scripts/iniciar_web.sh preparar` e inicie con `bash scripts/iniciar_web.sh`. Abra `http://127.0.0.1:5000`. La preparación descarga dependencias y compila React. Consulte la [guía de la web](ui/README.md).
 - La [evaluación del detector](documentacion/investigacion/reports/evaluacion_detector.md) interpreta los resultados y deja el plan de comparación con datos del Go2.
 
+## Demo sin robot (defensa)
+
+Para mostrar la web y la detección sin depender del dock ni de la red de campo, con un Python que tenga Flask, OpenCV y onnxruntime (por ejemplo `.venv`):
+
+```bash
+python scripts/demo_offline.py
+# abrir http://127.0.0.1:5000
+```
+
+El script carga un escenario reproducible en `datos/demo_web` (no toca `ui/datos`), levanta la API y una cámara simulada con `python -m transmision --imagen ...`. En la sección **Recorrido**, "Iniciar recorrido" graba 30 s desde la imagen fija con el detector real; se puede cambiar la zona activa sin reiniciar. El escenario incluye por defecto alertas sintéticas de maleza/follaje y una captura pendiente para mostrar todos los estados del mapa; use `python scripts/cargar_demo.py --sin-alertas` si solo quiere frutos. La web avisa que el modelo actual solo evalúa frutos.
+
+Opciones útiles: `--sin-video` (solo web), `--sin-modelo` (cajas sintéticas al cargar la semilla), `--abrir` (abre el navegador). `--camara-puerto` solo debe cambiarse si se recompila la web con `VITE_CAMARA_URL` acorde.
+
 ## Seguridad
 
 Todo movimiento de un robot debe pasar por un único módulo de seguridad, y las pruebas con movimiento requieren a un operador presente con el control remoto físico. No suba contraseñas ni llaves al repositorio.

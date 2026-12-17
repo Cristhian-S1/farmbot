@@ -64,6 +64,27 @@ La web del cliente la muestra en la sección "Recorrido". También se puede abri
 | `http://192.168.123.18:8080/foto.jpg` | Último cuadro |
 | `http://192.168.123.18:8080/estado` | FPS, disponibilidad de video y estado del detector con backend, proveedores y señal de error, en JSON |
 
+## Modo demo y ajustes de seguimiento
+
+Sin robot se puede usar una imagen fija o un video en bucle como cámara:
+
+```bash
+python -m transmision --imagen ../datos/demo/foto.jpg --puerto 8080
+python -m recorrido --imagen ../datos/demo/foto.jpg --hilera 1 --zona 1 --duracion 30
+python -m recorrido --video ../datos/demo/clip.mp4 --duracion 30
+```
+
+`python scripts/demo_offline.py` (desde la raíz) levanta la demo completa. En el recorrido real se mantiene la cámara GStreamer del Go2 (`--imagen/--video` solo se usan si se indican).
+
+Ajustes de seguimiento (variables de entorno, ver `src/config.py`):
+
+- `SABUESO_UMBRAL` (0,5): corte del detector para hallazgos.
+- `SABUESO_UMBRAL_TRACKER` (0,3): corte bajo para que el rastreador reciba detecciones dudosas; solo actualizan pistas existentes (segunda etapa tipo ByteTrack). `SABUESO_UMBRAL_TRACKER_ALTO` (0,5) es el corte para crear pistas nuevas.
+- `SABUESO_SEGUIMIENTO_MIN_GOLPES` (3) y `SABUESO_SEGUIMIENTO_MAX_PERDIDOS` (5).
+- `SABUESO_SEGUIMIENTO_CMC` (0 por defecto): compensación de movimiento por correlación de fase; activar con `1` tras validarla con video del Go2.
+- `SABUESO_ORT_INTRA_HILOS`, `SABUESO_ORT_INTER_HILOS`, `SABUESO_ORT_SPINNING`: ajustes opcionales de CPU para ONNX Runtime.
+- `SABUESO_ESPERA_CAMARA_S` (12): si no llega el primer cuadro, el recorrido se cierra incompleto en vez de quedar "en curso". La zona activa se relee de `SABUESO_ZONA_ACTIVA` si la API la cambia en caliente.
+
 ## Pendiente
 
 - Modelo de detección: entrenado (`ml/modelos/`, mAP@.5 0,731 en test) y funcionando en el dock a 0,46 s por cuadro; falta medir su precisión con imágenes del Go2. Solo detecta `tomate_verde` y `tomate_maduro`; maleza queda pendiente de datos.

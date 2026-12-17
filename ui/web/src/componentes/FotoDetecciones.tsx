@@ -13,6 +13,10 @@ interface Props {
   className?: string
 }
 
+function seSolapan(a: number[], b: number[]): boolean {
+  return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
+}
+
 /** Foto de una captura con las cajas de detección dibujadas encima, en coordenadas de la imagen. */
 export default function FotoDetecciones({ captura, etiquetas = true, leyenda, className = '' }: Props) {
   const [tamano, setTamano] = useState<{ ancho: number; alto: number } | null>(null)
@@ -33,6 +37,27 @@ export default function FotoDetecciones({ captura, etiquetas = true, leyenda, cl
   const descripcion = captura.detecciones.length
     ? `Foto con ${captura.detecciones.map((d) => d.nombre.toLowerCase()).join(', ')}`
     : 'Foto sin hallazgos'
+  const textos = captura.detecciones.map(
+    (d) => `${d.seguimiento != null ? `#${d.seguimiento} ` : ''}${d.nombre} ${porcentaje(d.confianza)}`,
+  )
+
+  // Etiquetas sin solaparse ni salirse de la foto: las de menor confianza solo dejan su caja.
+  const posiciones = new Map<number, { x: number; y: number; anchoBase: number }>()
+  if (tamano && etiquetas) {
+    const colocadas: number[][] = []
+    captura.detecciones.forEach((d, i) => {
+      const anchoBase = textos[i].length * 7.8 + 18
+      const ancho = anchoBase * escala
+      const alto = 24 * escala
+      if (ancho > tamano.ancho) return
+      const x = Math.max(0, Math.min(d.caja[0], tamano.ancho - ancho))
+      const y = Math.max(0, Math.min(d.caja[1] - 26 * escala, tamano.alto - alto))
+      const rect = [x, y, x + ancho, y + alto]
+      if (colocadas.some((otra) => seSolapan(rect, otra))) return
+      colocadas.push(rect)
+      posiciones.set(i, { x, y, anchoBase })
+    })
+  }
 
   return (
     <figure className={`sb-photo ${className}`}>
@@ -47,18 +72,16 @@ export default function FotoDetecciones({ captura, etiquetas = true, leyenda, cl
           {captura.detecciones.map((d, i) => {
             const [x1, y1, x2, y2] = d.caja
             const nivel = NIVEL_GRUPO[d.grupo]
-            const texto = `${d.seguimiento != null ? `#${d.seguimiento} ` : ''}${d.nombre} ${porcentaje(d.confianza)}`
-            const anchoEtiqueta = texto.length * 7.4 + 16
-            // La etiqueta se corre a la izquierda si no cabe dentro de la foto.
-            const xEtiqueta = Math.max(0, Math.min(x1, tamano.ancho - anchoEtiqueta * escala))
+            const pos = posiciones.get(i)
             return (
               <g key={i}>
+                <title>{textos[i]}</title>
                 <rect className="sb-bbox-halo" x={x1} y={y1} width={x2 - x1} height={y2 - y1} strokeWidth={trazo * 2} />
                 <rect className={`sb-bbox sb-bbox--${nivel}`} x={x1} y={y1} width={x2 - x1} height={y2 - y1} strokeWidth={trazo} />
-                {etiquetas && (
-                  <g className={`sb-tag sb-tag--${nivel}`} transform={`translate(${xEtiqueta} ${Math.max(0, y1 - 26 * escala)}) scale(${escala})`}>
-                    <rect width={anchoEtiqueta} height="24" rx="3" />
-                    <text x="8" y="16.5">{texto}</text>
+                {etiquetas && pos && (
+                  <g className={`sb-tag sb-tag--${nivel}`} transform={`translate(${pos.x} ${pos.y}) scale(${escala})`}>
+                    <rect width={pos.anchoBase} height="24" rx="3" />
+                    <text x="8" y="16.5">{textos[i]}</text>
                   </g>
                 )}
               </g>

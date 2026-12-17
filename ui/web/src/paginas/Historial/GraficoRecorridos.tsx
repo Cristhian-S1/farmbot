@@ -36,6 +36,17 @@ export default function GraficoRecorridos({ recorridos, totalZonas }: Props) {
     if (el) el.scrollLeft = el.scrollWidth
   }, [ultimos.length])
 
+  if (!ultimos.some((r) => r.zonas_maleza + r.zonas_follaje > 0)) {
+    return (
+      <div className="sb-vacio">
+        <strong>Sin zonas por revisar en estos recorridos</strong>
+        <p>
+          Pocas zonas por revisar no significa sin problemas si el recorrido no observó todas las zonas.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="sb-chart">
       <div className="sb-chart-eje" aria-hidden="true">

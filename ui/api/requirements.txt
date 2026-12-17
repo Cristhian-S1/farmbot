@@ -2,3 +2,5 @@
 # por si la web corre en el robot durante las pruebas.
 Flask>=3.0,<3.1
 Werkzeug>=3.0,<3.1
+# Servidor WSGI multihilo para producción local (pip elige 2.1.x en Python 3.8 y 3.x en 3.9+).
+waitress>=2.1.2,<4
