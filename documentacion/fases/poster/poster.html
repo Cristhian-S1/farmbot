@@ -367,6 +367,10 @@ margin: 20px auto;
   .qr-block { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); }
   .repo-row { display: flex; align-items: center; gap: calc(6 * var(--u)); margin-top: calc(4 * var(--u)); padding-top: calc(4 * var(--u)); border-top: calc(0.5 * var(--u)) solid var(--border-soft); }
   .repo-row .body-text { margin: 0; }
+  .robot-row { display: flex; gap: calc(7 * var(--u)); align-items: flex-start; }
+  .robot-row .robot-fig { flex: 0 0 42%; margin: 0; }
+  .robot-row .robot-text { flex: 1 1 auto; min-width: 0; }
+  .robot-row .robot-text > .body-text { margin-top: 0; }
   /* Ajuste fino de alineación (residuo < 1 línea), según validation.md: padding-bottom en la última tarjeta. */
   .card.card--tune-a { padding-bottom: calc(5 * var(--u) + 4.0 * var(--u)); }
   .card.card--tune-b { padding-bottom: calc(5 * var(--u) + 5.8 * var(--u)); }
@@ -1019,9 +1023,9 @@ margin: 20px auto;
 
       <section class="card card--tune-a" data-measure-role="card">
         <div class="section-title"><span class="num">3</span><span class="st-text">Detección y seguimiento</span></div>
-        <p class="body-text">El rastreador une cada fruto entre cuadros con el método húngaro: un tomate que aparece en varias capturas se cuenta solo una vez.</p>
+        <p class="body-text">El rastreador une cada fruto entre cuadros con el método húngaro: un tomate que aparece en varias capturas se cuenta solo una vez. Las detecciones débiles solo mantienen el número de un fruto ya seguido, así que un tomate tapado un momento por una hoja no se cuenta de nuevo.</p>
         <figure class="figure">
-          <img src="assets/deteccion_ejemplo.jpg" class="w-65" alt="Detecciones del modelo: cajas verdes para tomates verdes, rojas para maduros y un número de seguimiento por fruto">
+          <img src="assets/deteccion_ejemplo.jpg" class="w-55" alt="Detecciones del modelo: cajas verdes para tomates verdes, rojas para maduros y un número de seguimiento por fruto">
           <figcaption class="caption">Cajas verdes = frutos verdes; rojas = maduros; el número identifica cada seguimiento. Detecciones reales del modelo de Sabueso sobre una imagen de AerialYield-T2M (Azam, 2026, CC BY 4.0).</figcaption>
         </figure>
       </section>
@@ -1037,14 +1041,15 @@ margin: 20px auto;
         </div>
         <div class="keybox">
           <div class="kb-item"><span class="kb-num nowrap">48/48</span><span class="kb-label">capturas registradas</span></div>
-          <div class="kb-item"><span class="kb-num nowrap">54</span><span class="kb-label">pruebas automatizadas</span></div>
-          <div class="kb-item"><span class="kb-num nowrap">−4,5&nbsp;%</span><span class="kb-label">error total de conteo</span></div>
+          <div class="kb-item"><span class="kb-num nowrap">61</span><span class="kb-label">pruebas automatizadas</span></div>
+          <div class="kb-item"><span class="kb-num nowrap">0,8</span><span class="kb-label">falsos positivos por cuadro · cámara del Go2</span></div>
         </div>
         <div class="result-context fs-3 text-secondary">
           <div><strong>Detector:</strong> AerialYield-T2M, 95 imágenes de otro invernadero; sesiones compartidas con entrenamiento, por lo que el mAP puede ser optimista.</div>
-          <div><strong>Conteo:</strong> 95 imágenes a 960 px, sin seguimiento. El error mediano por imagen fue 11,4&nbsp;%; el total de −4,5&nbsp;% oculta errores que se compensan.</div>
+          <div><strong>Cámara del Go2:</strong> 8 cuadros de una oficina sin tomates. Una variante con P3 subió el mAP de prueba a 0,820, pero marcó 4,1 falsos positivos por cuadro y no se instaló.</div>
+          <div><strong>Conteo:</strong> 95 imágenes a 960 px, sin seguimiento. Error total de −4,5&nbsp;% y error mediano por imagen de 11,4&nbsp;%.</div>
           <div><strong>Ficha:</strong> medida en el PC de desarrollo, con 200 zonas y 200.000 capturas sintéticas.</div>
-          <div><strong>Registro y pruebas:</strong> integración en PC, sin robot; 3 capturas quedaron en cola con la API apagada y el reenvío no duplicó filas. Las 54 pruebas pasan repartidas entre Linux y Windows; defecto conocido: la API no cierra sus conexiones SQLite.</div>
+          <div><strong>Registro y pruebas:</strong> integración en PC, sin robot; 3 capturas quedaron en cola con la API apagada y el reenvío no duplicó filas. Pasan las 61 pruebas: 44 en Windows y las 17 de la API en Linux (CI).</div>
         </div>
       </section>
 
@@ -1063,17 +1068,21 @@ margin: 20px auto;
       </section>
 
       <section class="card card--tune-b" data-measure-role="card">
-        <div class="section-title"><span class="num">6</span><span class="st-text">Lo que falta</span></div>
-        <ul>
-          <li>Navegación autónoma con módulo de seguridad: hoy el operario guía el robot con el control.</li>
-          <li>Detección de maleza y de señales de deterioro en las hojas.</li>
-          <li>Medir el conteo con imágenes del propio Go2 en el invernadero.</li>
-        </ul>
-        <div class="repo-row">
-          <div class="qr-block">
-            <img data-color-exempt="logo" src="assets/qr_repositorio.png" alt="Código QR al repositorio de Sabueso en GitHub">
+        <div class="section-title"><span class="num">6</span><span class="st-text">El robot</span></div>
+        <div class="robot-row">
+          <figure class="figure robot-fig">
+            <img src="assets/robot_go2.jpg" class="w-100" data-fig-layout="beside-text" alt="Robot cuadrúpedo Unitree Go2 visto de frente, con su cámara frontal">
+            <figcaption class="caption">Go2 de referencia. Foto: HotNews Romania, CC BY 3.0, recortada.</figcaption>
+          </figure>
+          <div class="robot-text">
+            <p class="body-text">Sabueso funciona en un Unitree Go2 EDU. La cámara frontal entrega el video y el dock Jetson del robot detecta, sigue y registra cada captura, sin Internet.</p>
+            <div class="repo-row">
+              <div class="qr-block">
+                <img data-color-exempt="logo" src="assets/qr_repositorio.png" alt="Código QR al repositorio de Sabueso en GitHub">
+              </div>
+              <p class="body-text"><strong>Código, informe y pruebas</strong><br>github.com/Cristhian-S1/farmbot</p>
+            </div>
           </div>
-          <p class="body-text"><strong>Código, informe y pruebas</strong><br>github.com/Cristhian-S1/farmbot</p>
         </div>
       </section>
     </div>

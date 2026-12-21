@@ -156,3 +156,8 @@ export interface EstadoCamara {
   /** Ausente si la transmisión del dock es anterior al seguimiento. */
   seguimiento?: EstadoSeguimiento
 }
+
+export interface Obstaculo {
+  nivel: 'libre' | 'aviso' | 'critico' | 'sin_datos'
+  distancia_m: number | null
+}

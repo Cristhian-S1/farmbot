@@ -9,6 +9,7 @@ import io
 import json
 import os
 import tempfile
+import time
 from datetime import datetime
 
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
@@ -32,10 +33,11 @@ def _json():
     return datos
 
 
+OBSTACULO_VIGENTE_S = 2.0
 MAX_CUERPO_BYTES = int(os.environ.get("SABUESO_MAX_CUERPO_BYTES", str(8 * 1024 * 1024)))
 
 
-def crear_app(almacenamiento, control, web_dir=WEB_DIR):
+def crear_app(almacenamiento, control, web_dir=WEB_DIR, datos_dir=DATOS_DIR):
     app = Flask(__name__, static_folder=None)
     app.config["MAX_CONTENT_LENGTH"] = MAX_CUERPO_BYTES
 
@@ -104,6 +106,18 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
     @app.route("/api/recorridos/actual")
     def recorrido_actual():
         return jsonify(control.estado())
+
+    @app.route("/api/obstaculo")
+    def obstaculo():
+        """Nivel de obstáculo al frente que publica src/obstaculo; «sin_datos» si no se actualiza."""
+        try:
+            with open(os.path.join(datos_dir, "obstaculo.json")) as f:
+                estado = json.load(f)
+            if time.time() - float(estado["t"]) < OBSTACULO_VIGENTE_S:
+                return jsonify(nivel=estado["nivel"], distancia_m=estado.get("distancia_m"))
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return jsonify(nivel="sin_datos", distancia_m=None)
 
     @app.route("/api/recorridos/actual/detener", methods=["POST"])
     def detener_recorrido():

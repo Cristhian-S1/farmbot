@@ -1,0 +1,174 @@
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~\Downloads\p4\sabueso
+
+  ⎿  SessionStart:clear says: View Observations Live @ http://localhost:37777 · 
+     39 lines
+
+❯ /clear                                                                        
+
+❯ /model                                                                        
+  ⎿  Set model to Sonnet 5.5 and saved as your default for new sessions
+
+❯ /effort                                                                       
+  ⎿  Cancelled
+
+❯ ❯ En el proyecto, antes del commit 3ace66682952c72548592cde9895d2b1e4847d8d   
+    habian "mejoras" sobre el modelo y el tracker, pero al momento de probarlo  
+    no dio los mejores resultados. Ahora estoy conectado al robot y quiero que  
+    levantas la pagina en localhost, hagas pruebas y evaluemos el modelo y      
+    tracke en general                                                           
+
+● Voy a usar el skill run para levantar la app, y en paralelo reviso el
+  historial del commit que mencionas.
+
+● Skill(run)
+  ⎿  Loaded skill
+
+  Ran 1 shell command (ctrl+o to expand)
+
+❯ Valida con opencode y que de ideas                                            
+
+  Read 2 files, called plugin:context-mode:context-mode, ran 3 shell commands (ctrl+o to expand)
+
+● Estoy leyendo cómo se arranca el sistema (API, web y dock) y verificando que
+  el robot responda en la red. Después levanto la web en localhost y ejecuto las
+  pruebas del modelo y el tracker.
+
+  Called plugin:context-mode:context-mode 3 times (ctrl+o to expand)
+
+● El PC está en la misma subred Wi-Fi que el dock (192.168.70.x/71.x). Pruebo la
+  IP Wi-Fi documentada del dock.
+
+  Called plugin:context-mode:context-mode, codegraph 3 times, ran 4 shell commands · 1 failed (ctrl+o to expand)
+
+● La web ya funciona en 127.0.0.1:5000, pero el dock no responde en
+  192.168.71.199, probablemente porque cambió la IP por DHCP. Sigo con el
+  tracker, las pruebas y la evaluación local mientras tanto. · summary
+
+  Called plugin:context-mode:context-mode 2 times, ran 2 shell commands (ctrl+o to expand)
+
+● Background command "Run opencode read-only review in background" completed
+  (exit code 0)
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Estoy relanzando la revisión con opencode: la primera vez devolvió vacío,
+  aunque opencode run sí responde. Mientras tanto preparo la evaluación del
+  modelo en local.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Background command "Relaunch opencode review with prompt from file" completed
+  (exit code 0)
+
+  Called plugin:context-mode:context-mode 2 times, ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● Sigo con la revisión de opencode: su salida es larga y estoy extrayendo solo
+  el texto final. La herramienta de contexto falló, así que lo hago con un
+  script directo.
+
+  Read 1 file, ran 3 shell commands · 1 failed (ctrl+o to expand)
+
+● Opencode se detuvo sin hacer una revisión final, así que voy a medir yo mismo
+  el modelo y el tracker con datos reales y luego le paso los números para que
+  dé su opinión. · summary
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+● Opencode se colgó a los 250 s sin devolver nada. Hago un último intento con un
+  prompt más corto; si falla, lo reporto tal cual.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● La web está levantada en http://127.0.0.1:5000, pero no pude probar nada con
+  el robot. El dock no responde desde este PC y no sé su IP actual. Lo que sí
+  medí es solo offline, con el modelo del repo y datos de AerialYield.
+
+  Robot y web
+
+  - Web: responde con 200 y /api/estructura devuelve datos. Los 37 tests locales
+    pasan. Usa una base temporal, no ui/datos.
+  - Dock: el PC está en la Wi-Fi 192.168.70.x, pero 192.168.123.18 (cable) y
+    192.168.71.199 (IP DHCP de la guía) no contestan por ping ni SSH. Esa IP
+    debió cambiar.
+  - Qué necesito: la IP actual del dock (ip -br addr show wlan0 en el dock). Con
+    eso corro verificar_wifi_campo.sh, las pruebas de transmisión y un
+    recorrido real apuntando a esta web.
+
+  Modelo (offline, test de AerialYield, 95 imágenes, 2200 frutos)
+
+  ┌─────────────────┬───────────┬────────┬───────┬──────────────────────────┐
+  │     Umbral      │ Precisión │ Recall │  F1   │  Falsos positivos por    │
+  │                 │           │        │       │          imagen          │
+  ├─────────────────┼───────────┼────────┼───────┼──────────────────────────┤
+  │ 0,5 (el del     │ 0,66      │ 0,63   │ 0,646 │ 7,5                      │
+  │ dock)           │           │        │       │                          │
+  ├─────────────────┼───────────┼────────┼───────┼──────────────────────────┤
+  │ 0,7             │ 0,82      │ 0,58   │ 0,676 │ 3,0                      │
+  └─────────────────┴───────────┴────────┴───────┴──────────────────────────┘
+
+  - Frutos pequeños: el recall a 0,5 es 0,39 en frutos pequeños (1114 cajas, el
+    51 % del total), 0,86 en medianos y 1,0 en grandes. El límite del detector
+    son los frutos pequeños.
+  - Umbral: subir el umbral a 0,7 mejora el F1 y baja a menos de la mitad los
+    falsos positivos, que es lo que más daña al conteo.
+
+  Tracker (simulado sobre cuadros consecutivos de una sesión de 60 cuadros)
+
+  - Fragmentación: con los valores por defecto genera 174 IDs y el 58 % vive 2
+    cuadros o menos. Con min_golpes=3 y umbral 0,7 baja a 103 IDs.
+  - Segunda etapa muerta: el detector descarta lo menor a 0,5 en
+    src/deteccion/detector.py:122. El tracker, creado sin parámetros en
+    src/recorrido/__main__.py:65, espera detecciones de 0,3 a 0,5 para su
+    segunda etapa tipo ByteTrack, y esas nunca le llegan. La mejora no hace nada
+    en producción.
+  - Compensación de cámara: la correlación de fase tuvo respuesta mediana de
+    0,10. Solo 13 de 59 cuadros superan el mínimo de 0,2 y, cuando se aplica,
+    sube los IDs (185 contra 174). No aporta en este material.
+  - Límite de la prueba: la sesión es de cámara de teléfono, no del Go2. No hay
+    IDs reales de referencia, así que cuento IDs y su duración, no un error de
+    conteo. Con el robot en movimiento la compensación podría rendir distinto.
+
+  Opencode
+
+  Sí lo ejecuté (opencode-go/deepseek-v4.1-flash), pero no hay validación suya.
+  La primera revisión se quedó leyendo archivos sin dejar un informe final. Las
+  dos siguientes, con mis números, se colgaron a los 150 y 250 s sin devolver
+  texto. Las ideas de abajo son mías.
+
+  Ideas, de más a menos impacto por esfuerzo
+
+  1. Subir SABUESO_UMBRAL a 0,7 y exponer un umbral separado para el tracker. Es
+     un cambio de configuración.
+  2. Pasar al tracker las detecciones desde 0,3 y dejar que solo la segunda
+     etapa las use. Así la segunda etapa funciona de verdad.
+  3. Cambiar SABUESO_SEGUIMIENTO_MIN_GOLPES a 3 y probar el valor de
+     max_perdidos con 2 FPS.
+  4. Desactivar la compensación de cámara (SABUESO_SEGUIMIENTO_CMC=0) hasta
+     medirla con video del Go2.
+  5. Para los frutos pequeños: etiquetar y reentrenar con cuadros del Go2
+     (dominio real) en vez de seguir ajustando el tracker. Es lo que más mueve
+     el recall.
+  6. Filtrar por área mínima para descartar falsos positivos diminutos.
+  7. Usar la odometría del Go2 en lugar de la correlación de fase.
+  8. Agregar un criterio de apariencia (color o tamaño) para recuperar el ID de
+     un fruto que reentra.
+
+  Protocolo con el robot: 3 pasadas por la misma hilera con video grabado,
+  conteo manual de verdad en terreno, y comparar IDs, frutos contados contra
+  reales y duración de cada ID con los valores actuales contra los propuestos.
+
+  Hay dos cosas que decidir:
+  1. IP del dock: pásame la IP actual del dock para empezar las pruebas con el
+     robot.
+  2. Qué versión evaluar: mi árbol local está justo antes de 3ace666. En
+     origin/main hay 4 commits más: el arreglo del EMA, un cambio que impide
+     recontar un tomate ya seguido, el modelo P3 y su revert. Dime si quieres
+     que evalúe también eso.
+
+  Los scripts de evaluación están en C:\Users\ALUMNO~1.LAP\AppData\Local\Temp\cl
+  aude\443e6a9ee1b65761\73830ac7-3195-49e3-8d74-0a44eaeb28fd\scratchpad, y el
+  servidor sigue corriendo en segundo plano.
+
+✻ Crunched for 18m 19s · done 12:53 PM

@@ -1,11 +1,12 @@
 """Carga un escenario de demostración reproducible en una carpeta de datos de la API.
 
 No toca `ui/datos` por defecto: escribe en `datos/demo_web` (ignorada por Git). Genera dos
-recorridos (ayer con las 12 zonas sin alertas; hoy con 11 zonas observadas y todos los estados
-del mapa) usando el detector real si está disponible o cajas sintéticas si no.
+recorridos completos (ayer y hoy) sobre todas las hileras y zonas de `estructura.json`, con
+una captura por zona y detecciones únicamente de frutos (`tomate_verde` y `tomate_maduro`).
+No crea alertas de maleza ni de follaje porque el modelo entregado no evalúa esos grupos.
 
 Uso:
-    python scripts/cargar_demo.py [--datos datos/demo_web] [--sin-alertas] [--sin-modelo] [--limpiar]
+    python scripts/cargar_demo.py [--datos datos/demo_web] [--sin-modelo] [--limpiar]
 """
 import argparse
 import base64
@@ -15,7 +16,7 @@ import os
 import shutil
 import sys
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 import cv2
 
@@ -27,6 +28,7 @@ from almacenamiento import Almacenamiento  # noqa: E402
 
 IMAGEN_POSTER = os.path.join(RAIZ, "documentacion", "fases", "poster", "assets", "deteccion_ejemplo.jpg")
 PREP_TEST = os.path.join(RAIZ, "datos", "aerialyield", "prep", "test")
+CLASES_FRUTO = ("tomate_verde", "tomate_maduro")
 
 
 def imagen_demo():
@@ -39,13 +41,13 @@ def imagen_demo():
     return None
 
 
-def _imagenes_demo(cantidad=6):
+def _imagenes_demo(cantidad=24):
     rutas = sorted(glob.glob(os.path.join(PREP_TEST, "*.jpg")))
     if not rutas and os.path.isfile(IMAGEN_POSTER):
         rutas = [IMAGEN_POSTER]
     if not rutas:
         raise SystemExit("no hay imágenes para el demo (revisa %s o %s)" % (PREP_TEST, IMAGEN_POSTER))
-    # Toma una muestra repartida para no cargar las mismas fotos en todas las zonas.
+    # Muestra repartida para que las zonas no repitan siempre la misma foto.
     paso = max(1, len(rutas) // cantidad)
     return rutas[::paso][:cantidad]
 
@@ -82,14 +84,15 @@ def _cajas_sinteticas(ancho, alto):
             for clase, conf, (x1, y1, x2, y2) in base]
 
 
-def _detecciones_de_cuadro(detector, cuadro, maximo=12):
+def _detecciones_de_cuadro(detector, cuadro, maximo=30):
     alto, ancho = cuadro.shape[:2]
     detecciones = []
     if detector is not None:
         try:
             detecciones = [{"clase": d.clase, "confianza": round(float(d.confianza), 3),
                             "caja": [int(v) for v in d.caja]}
-                           for d in detector.detectar(cuadro, umbral=0.5)]
+                           for d in detector.detectar(cuadro, umbral=0.5)
+                           if d.clase in CLASES_FRUTO]
         except Exception as e:
             print("demo: falló la inferencia sobre una imagen (%s); se usan cajas sintéticas" % e, file=sys.stderr)
     if not detecciones:
@@ -98,48 +101,46 @@ def _detecciones_de_cuadro(detector, cuadro, maximo=12):
     return detecciones[:maximo]
 
 
-def _captura(recorrido_id, imagen_path, detector, hilera, zona, fecha, seguimiento_siguiente,
-             analisis="listo", extra=None, cache=None):
+def _preparar_imagen(imagen_path, detector, cache):
+    """Lee una imagen una vez, codifica el JPEG y calcula sus detecciones base."""
+    if imagen_path in cache:
+        return cache[imagen_path]
     cuadro = cv2.imread(imagen_path)
     if cuadro is None:
         raise ValueError("no se pudo leer la imagen de demo: %s" % imagen_path)
-    if analisis == "pendiente":
-        detecciones = []
-    else:
-        # La inferencia depende solo de la imagen: se cachea para que la demo inicie en segundos.
-        if cache is not None and imagen_path in cache:
-            base = cache[imagen_path]
-        else:
-            base = _detecciones_de_cuadro(detector, cuadro)
-            if cache is not None:
-                cache[imagen_path] = base
-        detecciones = [dict(d) for d in base]
-        for d in detecciones:
-            d["seguimiento"] = seguimiento_siguiente
-            seguimiento_siguiente += 1
-        alto, ancho = cuadro.shape[:2]
-        for clase, confianza in (extra or []):
-            # Caja sintética para demostrar el estado de alerta en el mapa (no la produce el modelo de frutos).
-            x1, y1 = int(0.08 * ancho), int(0.62 * alto)
-            detecciones.append({"clase": clase, "confianza": confianza,
-                                "caja": [x1, y1, min(x1 + int(0.22 * ancho), ancho), min(y1 + int(0.25 * alto), alto)],
-                                "seguimiento": None})
+    detecciones = _detecciones_de_cuadro(detector, cuadro)
     ok, jpg = cv2.imencode(".jpg", cuadro, [cv2.IMWRITE_JPEG_QUALITY, 80])
-    modelo = {"nombre": detector.nombre, "version": detector.version} if detector else {"nombre": "demo", "version": "0"}
-    return {
+    if not ok:
+        raise ValueError("no se pudo codificar la imagen de demo: %s" % imagen_path)
+    cache[imagen_path] = {
+        "foto_jpeg": base64.b64encode(jpg.tobytes()).decode(),
+        "detecciones": detecciones,
+    }
+    return cache[imagen_path]
+
+
+def _captura(recorrido_id, entrada, hilera, zona, fecha, siguiente, modelo):
+    detecciones = []
+    for base in entrada["detecciones"]:
+        d = dict(base)
+        d["seguimiento"] = siguiente
+        siguiente += 1
+        detecciones.append(d)
+    captura = {
         "id": uuid.uuid4().hex,
         "recorrido": recorrido_id,
         "fecha": fecha,
         "hilera": str(hilera),
         "zona": str(zona),
         "modelo": modelo,
-        "analisis": analisis,
-        "detecciones": detecciones if analisis != "pendiente" else [],
-        "foto_jpeg": base64.b64encode(jpg.tobytes()).decode() if ok else None,
-    }, seguimiento_siguiente
+        "analisis": "listo",
+        "detecciones": detecciones,
+        "foto_jpeg": entrada["foto_jpeg"],
+    }
+    return captura, siguiente
 
 
-def cargar_demo(datos_dir, escenario_completo=True, usar_modelo=True, limpiar=False):
+def cargar_demo(datos_dir, usar_modelo=True, limpiar=False):
     """Crea la base y las fotos del demo. Devuelve un resumen con recorridos y conteos."""
     datos_dir = os.path.abspath(datos_dir)
     if limpiar and os.path.isdir(datos_dir):
@@ -150,58 +151,46 @@ def cargar_demo(datos_dir, escenario_completo=True, usar_modelo=True, limpiar=Fa
     imagenes = _imagenes_demo()
     hoy = datetime.now().date()
     ayer = hoy - timedelta(days=1)
-    resumen = {"datos_dir": datos_dir, "imagen": imagen_demo(), "modelo": detector.nombre if detector else "demo",
-               "recorridos": [], "detecciones": 0}
+    modelo = {"nombre": detector.nombre, "version": detector.version} if detector else {"nombre": "demo", "version": "0"}
+    resumen = {"datos_dir": datos_dir, "imagen": imagen_demo(), "modelo": modelo["nombre"],
+               "imagenes_usadas": len(imagenes), "recorridos": [], "detecciones": 0}
     cache = {}
 
-    plan = [
-        # (día, omitir zona, alertas de demostración, captura pendiente)
-        (ayer, None, False, False),
-        (hoy, (3, 4), escenario_completo, escenario_completo),
-    ]
-    for dia, omitir, con_alertas, con_pendiente in plan:
-        rid = dia.strftime("%Y%m%d") + "-090000"
-        almacenamiento.iniciar_recorrido(rid, "demo", inicio=dia.isoformat() + "T09:00:00")
+    # Dos recorridos completos: cada uno pasa por todas las hileras y zonas una vez.
+    plan = [(ayer, time(9, 0)), (hoy, time(9, 0))]
+    for numero_dia, (dia, hora) in enumerate(plan):
+        rid = dia.strftime("%Y%m%d") + "-" + hora.strftime("%H%M%S")
+        inicio = datetime.combine(dia, hora)
+        almacenamiento.iniciar_recorrido(rid, "demo", inicio=inicio.isoformat(timespec="seconds"))
         siguiente = 1
-        minuto = 0
         capturas = 0
+        minuto = 0
+        indice = 0
         for hilera in almacenamiento.estructura()["sector"]["hileras"]:
             for zona in hilera["zonas"]:
-                if omitir and (hilera["numero"], zona["numero"]) == omitir:
-                    continue
-                for k in range(2):
-                    extra = []
-                    analisis = "listo"
-                    if con_alertas and (hilera["numero"], zona["numero"]) == (1, 2) and k == 0:
-                        extra = [("maleza", 0.88)]
-                    if con_alertas and (hilera["numero"], zona["numero"]) == (2, 3) and k == 0:
-                        extra = [("follaje_mancha", 0.84)]
-                    if con_pendiente and (hilera["numero"], zona["numero"]) == (2, 4) and k == 1:
-                        analisis = "pendiente"
-                    fecha = "%sT09:%02d:00" % (dia.isoformat(), minuto)
-                    minuto += 2
-                    imagen = imagenes[(minuto + capturas) % len(imagenes)]
-                    captura, siguiente = _captura(rid, imagen, detector, hilera["numero"], zona["numero"], fecha,
-                                                  siguiente, analisis=analisis, extra=extra, cache=cache)
-                    if almacenamiento.guardar_captura(captura):
-                        capturas += 1
-                        resumen["detecciones"] += len(captura["detecciones"])
-        almacenamiento.cerrar_recorrido(rid, "completado", fin=dia.isoformat() + "T09:50:00")
+                imagen_path = imagenes[(indice + numero_dia * 5) % len(imagenes)]
+                indice += 1
+                entrada = _preparar_imagen(imagen_path, detector, cache)
+                fecha = (inicio + timedelta(minutes=minuto)).isoformat(timespec="seconds")
+                minuto += 1
+                captura, siguiente = _captura(rid, entrada, hilera["numero"], zona["numero"], fecha, siguiente, modelo)
+                if almacenamiento.guardar_captura(captura):
+                    capturas += 1
+                    resumen["detecciones"] += len(captura["detecciones"])
+        fin = (inicio + timedelta(minutes=minuto)).isoformat(timespec="seconds")
+        almacenamiento.cerrar_recorrido(rid, "completado", fin=fin)
         resumen["recorridos"].append({"id": rid, "dia": dia.isoformat(), "capturas": capturas})
     return resumen
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Carga un escenario de demostración reproducible")
+    parser = argparse.ArgumentParser(description="Carga un escenario de demostración reproducible (solo frutos)")
     parser.add_argument("--datos", default=os.path.join(RAIZ, "datos", "demo_web"),
                         help="carpeta de datos de la API (por defecto datos/demo_web)")
-    parser.add_argument("--sin-alertas", action="store_true",
-                        help="no agrega maleza/follaje sintéticos (solo el modelo de frutos)")
     parser.add_argument("--sin-modelo", action="store_true", help="usa cajas sintéticas en vez del ONNX")
     parser.add_argument("--limpiar", action="store_true", help="borra la carpeta de datos antes de cargar")
     args = parser.parse_args()
-    resumen = cargar_demo(args.datos, escenario_completo=not args.sin_alertas,
-                          usar_modelo=not args.sin_modelo, limpiar=args.limpiar)
+    resumen = cargar_demo(args.datos, usar_modelo=not args.sin_modelo, limpiar=args.limpiar)
     print(json.dumps(resumen, indent=2, ensure_ascii=False))
 
 

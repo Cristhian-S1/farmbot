@@ -106,3 +106,6 @@ html, body { margin: 0; background: var(--bg); }
   .sb-main { padding: var(--space-5) var(--space-4); }
   .sb-page-title { font: var(--text-heading); font-size: 24px; }
 }
+
+.sb-alerta-obstaculo { position: fixed; top: var(--space-3); left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); border: 2px solid var(--status-danger); background: var(--status-danger-soft); color: var(--status-danger-ink); font: var(--text-label); box-shadow: 0 4px 16px rgba(0, 0, 0, .25); }
+.sb-alerta-obstaculo--critica { background: var(--status-danger); color: #fff; }

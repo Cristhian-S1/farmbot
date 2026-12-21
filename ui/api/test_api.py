@@ -30,7 +30,7 @@ class BaseApi(unittest.TestCase):
         os.makedirs(os.path.join(self.src, "recorrido"))
         self.control = ControlRecorrido(self.almacenamiento, self.src, sys.executable,
                                         "http://127.0.0.1:1", self.datos)
-        self.cliente = crear_app(self.almacenamiento, self.control, web_dir=self.datos).test_client()
+        self.cliente = crear_app(self.almacenamiento, self.control, web_dir=self.datos, datos_dir=self.datos).test_client()
 
     def tearDown(self):
         self.control.detener()
@@ -419,6 +419,23 @@ class PruebasPythonRobot(unittest.TestCase):
         os.environ["SABUESO_PYTHON_ROBOT"] = "/opt/otro/python"
         self.assertEqual(python_robot(self.src), "/opt/otro/python")
 
+
+class PruebasObstaculo(BaseApi):
+    def escribir(self, **estado):
+        with open(os.path.join(self.datos, "obstaculo.json"), "w") as f:
+            json.dump(estado, f)
+
+    def test_sin_archivo_responde_sin_datos(self):
+        self.assertEqual(self.cliente.get("/api/obstaculo").get_json()["nivel"], "sin_datos")
+
+    def test_lectura_reciente_se_entrega(self):
+        self.escribir(nivel="critico", distancia_m=0.4, t=time.time())
+        r = self.cliente.get("/api/obstaculo").get_json()
+        self.assertEqual((r["nivel"], r["distancia_m"]), ("critico", 0.4))
+
+    def test_lectura_vieja_no_se_cree(self):
+        self.escribir(nivel="libre", distancia_m=None, t=time.time() - 10)
+        self.assertEqual(self.cliente.get("/api/obstaculo").get_json()["nivel"], "sin_datos")
 
 if __name__ == "__main__":
     unittest.main()

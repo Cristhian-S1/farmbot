@@ -5,6 +5,7 @@ import type {
   Estructura,
   Ficha,
   Mapa,
+  Obstaculo,
   Recorrido,
   RenglonHistorial,
 } from './tipos'
@@ -54,6 +55,7 @@ function conRecorrido(url: string, seleccion: string | null): string {
 export const api = {
   estructura: () => pedir<Estructura>('/api/estructura'),
   recorridos: () => pedir<Recorrido[]>('/api/recorridos'),
+  obstaculo: () => pedir<Obstaculo>('/api/obstaculo'),
   dias: () => pedir<Dia[]>('/api/dias'),
   mapa: (recorrido: string | null) => pedir<Mapa>(conRecorrido('/api/mapa', recorrido)),
   ficha: (zona: number, recorrido: string | null) => pedir<Ficha>(conRecorrido(`/api/zonas/${zona}`, recorrido)),

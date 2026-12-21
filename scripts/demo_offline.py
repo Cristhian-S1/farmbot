@@ -72,7 +72,7 @@ def main():
         print("aviso: la web compilada busca la cámara en el puerto 8080; para otro puerto recompila con VITE_CAMARA_URL",
               file=sys.stderr, flush=True)
     print("demo: cargando escenario en %s" % datos_demo, flush=True)
-    resumen = cargar_demo(datos_demo, escenario_completo=True, usar_modelo=not args.sin_modelo, limpiar=True)
+    resumen = cargar_demo(datos_demo, usar_modelo=not args.sin_modelo, limpiar=True)
     print("demo: %d capturas, %d detecciones (modelo: %s)" %
           (sum(r["capturas"] for r in resumen["recorridos"]), resumen["detecciones"], resumen["modelo"]), flush=True)
 
