@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sabueso · Guía de defensa y demostración</title>
+<style>
+  :root {
+    --verde: #1f6f43;
+    --verde-oscuro: #124529;
+    --verde-claro: #e8f3ec;
+    --tinta: #1c2420;
+    --gris: #5b6761;
+    --linea: #d9e2dc;
+    --fondo: #f4f7f5;
+    --ambar: #9a5b00;
+    --ambar-claro: #fff5e0;
+    --rojo: #a12b2b;
+    --azul: #1d4f7a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    color: var(--tinta);
+    background: var(--fondo);
+    line-height: 1.55;
+    font-size: 16px;
+  }
+  header.portada {
+    background: linear-gradient(135deg, var(--verde-oscuro), var(--verde));
+    color: #fff;
+    padding: 36px 24px 30px;
+  }
+  .contenedor { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.portada h1 { margin: 0 0 6px; font-size: 2rem; line-height: 1.15; letter-spacing: -.01em; }
+  header.portada .sub { margin: 0; opacity: .92; font-size: 1.05rem; }
+  header.portada .meta { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28);
+    font-size: .82rem; white-space: nowrap;
+  }
+  nav.indice {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.96);
+    border-bottom: 1px solid var(--linea);
+    backdrop-filter: blur(6px);
+  }
+  nav.indice ul {
+    list-style: none; margin: 0 auto; padding: 10px 24px; max-width: 1080px;
+    display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem;
+  }
+  nav.indice a { color: var(--verde-oscuro); text-decoration: none; font-weight: 600; }
+  nav.indice a:hover { text-decoration: underline; }
+  main { padding: 28px 0 60px; }
+  section {
+    background: #fff; border: 1px solid var(--linea); border-radius: 12px;
+    padding: 24px 28px; margin-bottom: 22px;
+    box-shadow: 0 1px 2px rgba(20, 50, 35, .04);
+  }
+  h2 {
+    margin: 0 0 14px; font-size: 1.35rem; color: var(--verde-oscuro);
+    border-bottom: 2px solid var(--verde-claro); padding-bottom: 8px;
+  }
+  h3 { margin: 22px 0 8px; font-size: 1.05rem; color: var(--verde-oscuro); }
+  h4 { margin: 16px 0 6px; font-size: .97rem; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--azul); }
+  code, pre {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  }
+  code { background: #eef2ef; border-radius: 4px; padding: 1px 5px; font-size: .9em; }
+  pre {
+    background: #12201a; color: #e8f3ec; padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-size: .88rem; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: .93rem; }
+  th, td { border: 1px solid var(--linea); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--verde-claro); color: var(--verde-oscuro); font-weight: 700; }
+  tr:nth-child(even) td { background: #fafcfb; }
+  .tabla-wrap { overflow-x: auto; }
+  .nota, .aviso, .exito {
+    border-radius: 8px; padding: 12px 14px; margin: 12px 0; font-size: .94rem;
+  }
+  .nota { background: #eef4f8; border-left: 4px solid var(--azul); }
+  .aviso { background: var(--ambar-claro); border-left: 4px solid var(--ambar); }
+  .exito { background: var(--verde-claro); border-left: 4px solid var(--verde); }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 12px 0; }
+  .tarjeta {
+    border: 1px solid var(--linea); border-radius: 9px; padding: 12px 14px; background: #fbfdfc;
+  }
+  .tarjeta .num { font-size: 1.5rem; font-weight: 700; color: var(--verde-oscuro); line-height: 1.1; }
+  .tarjeta .eti { font-size: .82rem; color: var(--gris); }
+  .paso {
+    display: grid; grid-template-columns: 42px 1fr; gap: 14px;
+    padding: 16px 0; border-top: 1px solid var(--linea);
+  }
+  .paso:first-of-type { border-top: 0; padding-top: 4px; }
+  .paso-num {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--verde); color: #fff; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; font-size: 1.05rem;
+  }
+  .paso h3 { margin: 0 0 4px; font-size: 1.08rem; }
+  .paso .tiempo {
+    display: inline-block; font-size: .76rem; font-weight: 700; color: var(--verde-oscuro);
+    background: var(--verde-claro); border-radius: 999px; padding: 1px 9px; margin-left: 6px;
+    vertical-align: middle;
+  }
+  .etiqueta { display: inline-block; font-weight: 700; font-size: .82rem; letter-spacing: .02em; text-transform: uppercase; color: var(--gris); margin-top: 8px; }
+  .haz { margin: 2px 0 0; }
+  .di { margin: 2px 0 0; font-style: italic; color: #33433b; }
+  .checklist { list-style: none; padding-left: 0; }
+  .checklist li { padding-left: 28px; position: relative; margin: 7px 0; }
+  .checklist li::before {
+    content: ""; position: absolute; left: 0; top: 4px; width: 16px; height: 16px;
+    border: 2px solid var(--verde); border-radius: 4px; background: #fff;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .kbd { border: 1px solid #b9c6be; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: .85em; background: #f7faf8; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+  .tag-ok { background: #dff0e5; color: #155c34; }
+  .tag-no { background: #fbe4e4; color: #8d2020; }
+  .tag-medio { background: #fff0d2; color: #7c4a00; }
+  .tag-sim { background: #e5e9f2; color: #2c3d63; }
+  .simulacro-barra {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: var(--verde-claro); border: 1px solid #c5dccf; border-radius: 10px;
+    padding: 12px 14px; margin: 12px 0;
+  }
+  .cronometro {
+    font-size: 1.6rem; font-weight: 700; color: var(--verde-oscuro); line-height: 1;
+    font-variant-numeric: tabular-nums; min-width: 76px;
+  }
+  .guia-btn {
+    border: 0; border-radius: 7px; padding: 8px 14px; font: inherit; font-weight: 700;
+    font-size: .9rem; cursor: pointer; background: var(--verde); color: #fff;
+  }
+  .guia-btn:hover { background: var(--verde-oscuro); }
+  .guia-btn--secundario { background: #fff; color: var(--verde-oscuro); border: 1px solid #a9c8b6; }
+  .guia-btn--secundario:hover { background: #eef6f0; }
+  .progreso-texto { font-size: .86rem; font-weight: 600; color: var(--verde-oscuro); margin-left: auto; }
+  .barra-progreso { flex-basis: 100%; height: 8px; background: #d4e6da; border-radius: 999px; overflow: hidden; }
+  .barra-progreso__relleno { height: 100%; width: 0; background: var(--verde); transition: width .2s ease; }
+  .checklist-simulacro { list-style: none; padding-left: 0; margin: 12px 0; }
+  .checklist-simulacro li {
+    border: 1px solid var(--linea); border-radius: 8px; padding: 10px 12px;
+    margin: 8px 0; background: #fbfdfc; transition: background .15s ease, border-color .15s ease;
+  }
+  .checklist-simulacro li.hecho { background: var(--verde-claro); border-color: #a9c8b6; }
+  .checklist-simulacro label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .checklist-simulacro input { width: 17px; height: 17px; margin-top: 3px; accent-color: var(--verde); flex: none; }
+  footer { color: var(--gris); font-size: .86rem; text-align: center; padding: 10px 24px 40px; }
+  @media (max-width: 720px) {
+    header.portada h1 { font-size: 1.55rem; }
+    section { padding: 18px 16px; }
+    .two-col { grid-template-columns: 1fr; }
+    body { font-size: 15px; }
+  }
+  @media print {
+    body { background: #fff; font-size: 11pt; }
+    nav.indice { display: none; }
+    header.portada { background: #124529 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    section { box-shadow: none; break-inside: avoid; border-color: #bbb; }
+    .paso { break-inside: avoid; }
+    table { font-size: 9.5pt; }
+    a { color: inherit; text-decoration: none; }
+    pre { white-space: pre-wrap; }
+    .guia-btn { display: none; }
+    .checklist-simulacro li { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <div class="contenedor">
+    <h1>Sabueso · Guía de defensa y demostración</h1>
+    <p class="sub">Paso a paso para mostrar la web y la detección con el robot (o en modo demo), modelos disponibles y cómo mejorar el entrenamiento.</p>
+    <div class="meta">
+      <span class="pill">Proyecto IV</span>
+      <span class="pill">Unitree Go2 · Pampa Concordia</span>
+      <span class="pill">Rama <code style="background:rgba(255,255,255,.15);color:#fff">develop</code> · commit <code style="background:rgba(255,255,255,.15);color:#fff">c128d6e</code></span>
+      <span class="pill">Guía local, sin Internet</span>
+    </div>
+  </div>
+</header>
+
+<nav class="indice" aria-label="Índice">
+  <ul>
+    <li><a href="#antes">Antes de empezar</a></li>
+    <li><a href="#robot">Robot real</a></li>
+    <li><a href="#guion">Guion de la demo</a></li>
+    <li><a href="#simulacro">Simulacro</a></li>
+    <li><a href="#preguntas">Preguntas del profesor</a></li>
+    <li><a href="#modelos">Modelos disponibles</a></li>
+    <li><a href="#mejorar">Cómo mejorar el entrenamiento</a></li>
+    <li><a href="#chuleta">Chuleta</a></li>
+  </ul>
+</nav>
+
+<main class="contenedor">
+
+  <section id="inicio">
+    <h2>Resumen en 30 segundos</h2>
+    <p><strong>Sabueso</strong> es un sistema de monitoreo de tomate para el robot cuadrúpedo Unitree Go2: la cámara del robot capta las plantas, un detector (Faster R-CNN MobileNetV3-Large FPN exportado a ONNX) cuenta frutos <em>verdes</em> y <em>maduros</em>, un rastreador evita contar dos veces el mismo fruto y la web muestra el estado de cada hilera y zona para decidir dónde revisar. La detección, la API y la base SQLite corren en el dock del robot; la web se abre desde cualquier navegador conectado a la red local. El robot <strong>no se mueve solo</strong>: el operario lo guía con el control remoto.</p>
+    <div class="rejilla">
+      <div class="tarjeta"><div class="num">0,731</div><div class="eti">mAP@0,5 en test (95 imágenes, 2.200 cajas reales)</div></div>
+      <div class="tarjeta"><div class="num">0,46 s</div><div class="eti">mediana por cuadro en CPU del Jetson Orin (histórico)</div></div>
+      <div class="tarjeta"><div class="num">58 + 33</div><div class="eti">pruebas automáticas que pasan (robot/ML y API)</div></div>
+      <div class="tarjeta"><div class="num">2 clases</div><div class="eti">tomate_verde y tomate_maduro (maleza/follaje: «No evaluado»)</div></div>
+    </div>
+    <div class="aviso"><strong>Honestidad ante todo:</strong> el modelo actual se entrenó con imágenes de <em>otro</em> invernadero (teléfono y dron), no con la cámara del Go2. Sirve como línea base para un piloto supervisado; en Pampa Concordia todavía no se ha medido su precisión. La web lo dice explícitamente con el aviso «Solo frutos · maleza y follaje no evaluados».</div>
+  </section>
+
+  <section id="antes">
+    <h2>Antes de empezar: demo sin robot (plan B siempre listo)</h2>
+    <div class="nota"><strong>Elige el modo.</strong> Esta sección es la <strong>demo sin robot</strong>, útil para ensayar y como plan B si falla el Go2. Si vas a presentar con el robot real conectado, revisa primero la sección <a href="#robot">Modo robot real</a>. Recuerda: este archivo HTML es tu <strong>guion/chuleta</strong>; la aplicación que se muestra al profesor es la <strong>página web de Sabueso</strong> (<code>http://127.0.0.1:5000</code> en demo, o la IP del dock con el robot).</div>
+    <ul class="checklist">
+      <li>Tener el repo <code>sabueso</code> en la rama <code>develop</code> con el entorno <code>.venv</code> ya instalado (Flask, OpenCV y onnxruntime; <code>waitress</code> es opcional) y la web compilada en <code>ui/web/dist</code>.</li>
+      <li>Verificar que existe la imagen de demo (<code>datos/aerialyield/prep/test/*.jpg</code> o el asset del póster). El script <code>demo_offline.py</code> la detecta solo.</li>
+      <li>Cerrar cualquier otra app que use los puertos <strong>5000</strong> (web/API) u <strong>8080</strong> (cámara simulada). Si están ocupados, ver «Chuleta».</li>
+      <li>No hace falta robot, dock, router ni Internet. No toca los datos reales de <code>ui/datos</code>: la demo escribe en <code>datos/demo_web</code> y <code>datos/demo_robot</code>.</li>
+      <li>Tener a mano este archivo y el navegador cerrado o en una pestaña nueva.</li>
+    </ul>
+    <h3>Arrancar la demo</h3>
+    <p>Abrir una terminal (PowerShell) y ejecutar:</p>
+<pre><code>cd C:\Users\alumnos.LAPTOP-LGABPBVS\Documents\semestre\p4\sabueso
+.\.venv\Scripts\python.exe scripts\demo_offline.py --abrir</code></pre>
+    <p>En unos 8–10 segundos aparece en la terminal:</p>
+<pre><code>demo: 46 capturas, 542 detecciones (modelo: sabueso)
+
+Sabueso demo offline listo:
+  Web:    http://127.0.0.1:5000
+  Video:  http://127.0.0.1:8080/video?seguimiento=1
+  Datos:  ...\datos\demo_web (no se toca ui/datos)
+  'Iniciar recorrido' graba 30 s desde la imagen simulada (...jpg).
+Ctrl+C para detener la demo.</code></pre>
+    <p>La opción <code>--abrir</code> abre el navegador en <code>http://127.0.0.1:5000</code>. Si no, abrirlo a mano. Para cerrar todo al final: <span class="kbd">Ctrl</span> + <span class="kbd">C</span> en la terminal (el script termina también el proceso hijo en Windows).</p>
+    <div class="nota"><strong>Qué es real y qué es sintético en la demo:</strong> la detección sobre el video y sobre las fotos es salida real del modelo <code>sabueso.onnx</code> (CPU). Para que el mapa muestre todos sus estados, el escenario añade <strong>dos cajas sintéticas</strong> de alerta: maleza en Hilera 1 · Zona 2 y mancha de follaje en Hilera 2 · Zona 3, además de una captura «pendiente» en Hilera 2 · Zona 4. El modelo actual no produce esas clases y la web lo aclara con el aviso correspondiente. La demo completa siempre carga ese escenario; si se quiere cargar solo frutos se usa <code>python scripts\cargar_demo.py --sin-alertas --limpiar</code> y luego se levanta la API por separado (no hay opción <code>--sin-alertas</code> en <code>demo_offline.py</code>).</div>
+  </section>
+
+  <section id="robot">
+    <h2>Modo robot real: conectar el Go2 y abrir la web</h2>
+    <div class="nota"><strong>Tu plan es correcto, con este matiz:</strong> conectas el notebook a la red del robot → inicias Sabueso en el dock con los scripts → abres la <strong>página web</strong> en el navegador → muestras cada sección siguiendo esta guía. El HTML no es la aplicación: es tu guion. Los scripts se ejecutan <strong>desde la PC hacia el robot por SSH</strong> (en Linux, WSL o Git Bash; necesitas <code>ssh</code> y el robot encendido).</div>
+
+    <h3>1. Conectar la red y abrir la web</h3>
+    <div class="tabla-wrap">
+      <table>
+        <thead><tr><th>Escenario</th><th>Red</th><th>Dirección de la web</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Campo / router «Sabueso-Campo»</strong></td><td>Notebook y dock conectados al Wi-Fi 2,4 GHz del router; el dock obtiene <code>10.42.10.110</code></td><td><code>http://10.42.10.110:5000</code></td></tr>
+          <tr><td><strong>Laboratorio con cable</strong></td><td>Notebook conectado a la red interna del Go2</td><td><code>http://192.168.123.18:5000</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Enciende el Go2 con la batería cargada y espera a que el dock arranque. Abre la web en Chrome o Edge del notebook; no hace falta Internet.</p>
+
+    <h3>2. Iniciar Sabueso en el robot (scripts por SSH)</h3>
+    <p>Ejecuta desde la raíz de <code>sabueso/</code>. Cambia <code>unitree@10.42.10.110</code> por <code>unitree@192.168.123.18</code> si usas el cable del laboratorio.</p>
+    <div class="tabla-wrap">
+      <table>
+        <thead><tr><th style="width:24%">Cuándo</th><th>Comando</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td>Solo la primera vez en ese robot</td><td><code>bash scripts/preparar_dock.sh unitree@10.42.10.110</code></td><td>Prepara el entorno Python y dependencias del dock</td></tr>
+          <tr><td>Si cambió el código, la web o el modelo</td><td><code>bash scripts/subir_al_robot.sh unitree@10.42.10.110</code></td><td>Compila/copia la web, la API, <code>src/</code> y <code>sabueso.onnx*</code> al dock. Sin Internet: antes compila en la PC y usa <code>SABUESO_WEB_PRECOMPILADA=1 bash scripts/subir_al_robot.sh unitree@10.42.10.110</code></td></tr>
+          <tr><td><strong>Cada encendido / antes de la defensa</strong></td><td><code>bash scripts/iniciar_en_robot.sh unitree@10.42.10.110 iniciar cpu</code></td><td>Reinicia la web/API (puerto 5000) y la transmisión de cámara (8080) en el dock. Usa <code>cpu</code> (seguro); <code>cuda</code> solo si ya lo validaste</td></tr>
+          <tr><td>Comprobar que quedó listo</td><td><code>bash scripts/iniciar_en_robot.sh unitree@10.42.10.110 estado</code></td><td>Debe responder <code>web (5000): 200</code> y <code>video (8080): {... "video": true ...}</code></td></tr>
+          <tr><td>Apagar servicios al terminar</td><td><code>bash scripts/iniciar_en_robot.sh unitree@10.42.10.110 detener</code></td><td>Detiene recorrido en curso, API y transmisión</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Si <code>estado</code> no responde: ejecuta <code>detener</code> y luego <code>iniciar cpu</code> otra vez; revisa los logs del dock con <code>ssh unitree@10.42.10.110 "tail -n 40 ~/Workspace/farmbot/ui_api.log ~/Workspace/farmbot/transmision.log"</code>. Recuerda que los recorridos <strong>no</strong> se inician por SSH: se inician desde la web.</p>
+
+    <h3>3. Qué mostrar en la web con el robot</h3>
+    <ol>
+      <li>Abre <code>http://10.42.10.110:5000</code> (o la IP del laboratorio) y entra a <strong>Recorrido</strong>. Confirma que «En vivo» muestra la cámara del Go2 (con badge de FPS) y que «Salud del sistema» dice <strong>Modelo cargado</strong>.</li>
+      <li>Elige <strong>Hilera</strong> y <strong>Zona</strong>, pulsa <strong>Iniciar recorrido</strong> y lleva el Go2 con el mando por esa zona, despacio (≈0,3 m/s) y con la cámara hacia las plantas. <strong>El robot no se mueve solo.</strong></li>
+      <li>Mientras avanzas puedes cambiar la zona activa en caliente (Hilera/Zona → <strong>Aplicar zona</strong>) o pulsar <strong>Detener recorrido</strong> al terminar. Las capturas aparecen en «Capturas del recorrido» y la «Última captura» se actualiza en «Salud del sistema».</li>
+      <li>Repite el guion de las secciones <a href="#guion">Inicio → Zonas → Recorrido → Historial</a> y cierra con límites y mejoras. Con el robot real, el video y las detecciones son de la cámara del Go2; las alertas de maleza/follaje seguirán apareciendo como «No evaluado» hasta entrenar ese modelo.</li>
+    </ol>
+    <div class="aviso"><strong>Plan B:</strong> si el robot no enciende, falla el Wi-Fi, la cámara no da video o el detector no carga, no pierdas tiempo: pasa a la demo sin robot (<a href="#antes">Antes de empezar</a>) en el notebook. Ten ambos comandos listos antes de la defensa. Si el modelo nuevo de Colab aún no está validado, no reemplaces el modelo que ya funciona en el robot.</div>
+  </section>
+
+  <section id="guion">
+    <h2>Guion de la demostración (8–10 minutos)</h2>
+    <p>Orden recomendado: problema → resumen → mapa → recorrido en vivo → historial → cierre con límites y mejoras. En cada paso se indica qué hacer y qué decir.</p>
+
+    <div class="paso">
+      <div class="paso-num">1</div>
+      <div>
+        <h3>Inicio: el resumen del día <span class="tiempo">1 min</span></h3>
+        <div class="etiqueta">Haz</div>
+        <p class="haz">Al abrir <code>http://127.0.0.1:5000</code> ya estás en <strong>Inicio</strong>. Señala las tarjetas superiores, el aviso bajo el título, la tabla/lista «Zonas por revisar» y «Últimas capturas». Cambia el selector «Mostrar» a «Ayer» o al recorrido de ayer para comparar (ayer: 12 zonas sin alertas).</p>
+        <div class="etiqueta">Di</div>
+        <p class="di">«Este es el resumen del día: zonas observadas, zonas por revisar y frutos contados, donde cada fruto cuenta una sola vez. El escenario tiene dos recorridos: ayer se recorrieron las 12 zonas y hoy 11; Hilera 3 · Zona 4 aparece como “Sin datos” porque no se recorrió, y el sistema nunca la muestra como sana. Arriba se ve el aviso de alcance: el modelo actual solo evalúa frutos; maleza y follaje aparecen como “No evaluado”.»</p>
+        <p><strong>Qué debería verse hoy:</strong> 11 zonas observadas, 1 zona sin datos (H3·Z4), 2 zonas por revisar (H1·Z2 por maleza y H2·Z3 por follaje, marcadas como demostración) y H2·Z4 con «Análisis pendiente». En total el escenario carga 46 capturas y 542 detecciones reales del modelo.</p>
+      </div>
+    </div>
+
+    <div class="paso">
+      <div class="paso-num">2</div>
+      <div>
+        <h3>Zonas: el mapa y la ficha de una zona <span class="tiempo">1,5 min</span></h3>
+        <div class="etiqueta">Haz</div>
+        <p class="haz">Entra a <strong>Zonas</strong> en la barra lateral. Haz clic en una zona con frutos, por ejemplo <strong>Hilera 1 · Zona 1</strong>. En la ficha muestra la última captura con las cajas verdes/maduras, los conteos, el modelo que analizó la foto, el historial de la zona y sus capturas. Luego haz clic en <strong>Hilera 1 · Zona 2</strong> (alerta de maleza) o <strong>Hilera 3 · Zona 4</strong> (sin datos) para contrastar.</p>
+        <div class="etiqueta">Di</div>
+        <p class="di">«Cada zona tiene un color según su estado. Al abrirla veo la última foto con un recuadro por fruto detectado, los conteos de verdes y maduros, y qué modelo analizó la captura. El historial permite ver cómo cambió la zona entre recorridos. Si una zona no se recorrió, queda en gris como “Sin datos”, no como sana.»</p>
+        <p><strong>Tip:</strong> en la ficha de H1·Z2 aclara que la caja de maleza es <em>sintética</em> para mostrar el estado del mapa; el detector de maleza aún no está entrenado. La web lo indica con el aviso de modelo.</p>
+      </div>
+    </div>
+
+    <div class="paso">
+      <div class="paso-num">3</div>
+      <div>
+        <h3>Recorrido en vivo: detección real e iniciar/detener <span class="tiempo">3 min</span></h3>
+        <div class="etiqueta">Haz</div>
+        <p class="haz">Ve a <strong>Recorrido</strong>. Deberías ver el video en «En vivo» con las cajas de detección y números de seguimiento encima (la imagen de AerialYield en bucle; es la cámara simulada). En el panel de control elige <strong>Hilera 1</strong> y <strong>Zona 1</strong>, pulsa <strong>Iniciar recorrido</strong> y espera 10–15 segundos (en este PC la primera captura tarda ~10 s porque el video en vivo y el recorrido comparten CPU). Observa cómo aparecen las detecciones y se actualiza «Salud del sistema» y la tarjeta «Capturas del recorrido». Sin detener el recorrido y <em>antes de que la demo se detenga sola a los 30 s</em>, cambia la zona activa a <strong>Hilera 2 · Zona 1</strong>, pulsa <strong>Aplicar zona</strong> y muestra que se aplica en caliente. Finalmente pulsa <strong>Detener recorrido</strong>.</p>
+        <div class="etiqueta">Di</div>
+        <p class="di">«El recorrido se inicia desde la web: el robot empieza a analizar la cámara y a guardar capturas; los recuadros sobre el video son el detector real corriendo en CPU con el modelo ONNX que va en el dock. El panel “Salud del sistema” muestra si la cámara transmite, si el modelo está cargado y cuándo llegó la última captura. Puedo cambiar la hilera y zona activa sin reiniciar el recorrido. Al detenerlo queda como “Completado” y la captura aparece en la lista.»</p>
+        <div class="etiqueta">Detalles que suman</div>
+        <ul>
+          <li>La grabación dura 30 s en modo demo (<code>SABUESO_DEMO_DURACION=30</code>): si el profesor se extiende, pulsa Detener antes; el recorrido se cierra igualmente.</li>
+          <li>En una prueba similar se registró 1 captura con 30 detecciones en 5 s; no se envía una captura vacía al iniciar.</li>
+          <li>El rastreador cuenta cada fruto una sola vez (IDs de seguimiento); el verde se confirma tras varios avistamientos para no contar falsos positivos.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="paso">
+      <div class="paso-num">4</div>
+      <div>
+        <h3>Historial, exportación y respaldo <span class="tiempo">1,5 min</span></h3>
+        <div class="etiqueta">Haz</div>
+        <p class="haz">Entra a <strong>Historial</strong>: muestra el gráfico de zonas por revisar por recorrido, la tabla por día y la lista de recorridos con su estado (En curso / Completado / Incompleto / Cancelado). Muestra los enlaces de <strong>exportar CSV</strong> (por zona y general) y, en la barra lateral, <strong>Respaldo de datos (SQLite)</strong>. Si quieres, descarga un CSV para probar que se abre en Excel.</p>
+        <div class="etiqueta">Di</div>
+        <p class="di">«Todo lo que se ve se puede llevar: cada zona o todo el recorrido se exporta a CSV, y la base SQLite completa con las fotos se descarga como respaldo consistente. El historial conserva los recorridos anteriores y distingue un recorrido completado de uno incompleto que se cortó por un error.»</p>
+      </div>
+    </div>
+
+    <div class="paso">
+      <div class="paso-num">5</div>
+      <div>
+        <h3>Cierre técnico: arquitectura, pruebas y límites <span class="tiempo">2 min</span></h3>
+        <div class="etiqueta">Haz</div>
+        <p class="haz">Sin volver a la terminal necesariamente, resume el flujo: <strong>Cámara Go2 → Detector ONNX (frutos) → Rastreador → API Flask/SQLite → Web React</strong>. Si el profesor pide evidencia, en otra terminal (sin cerrar la demo) puedes ejecutar las pruebas.</p>
+<pre><code># En sabueso\, con la demo corriendo puede tardar; mejor con la demo cerrada
+.\.venv\Scripts\python.exe -m pytest tests -q                    # 58 passed
+cd ui\api
+..\..\.venv\Scripts\python.exe -m unittest -q                   # 33 tests OK</code></pre>
+        <div class="etiqueta">Di</div>
+        <p class="di">«El sistema es resiliente: la cola del robot guarda localmente si la API se cae y reenvía al volver, sin duplicar capturas; SQLite usa WAL y se recuperan los recorridos que quedaron “en curso” tras un reinicio; la API valida tamaño, fecha, confianza y cajas antes de escribir. Sabemos los límites: el modelo solo detecta frutos, se entrenó con un invernadero de Emiratos Árabes con teléfono y dron, no con la cámara del Go2; el robot no es autónomo y maleza/follaje aún no se evalúan. Las mejoras están priorizadas: capturar datos del Go2 y añadir fuentes públicas verificadas.»</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="preguntas">
+    <h2>Preguntas probablemente del profesor (y respuestas cortas)</h2>
+    <div class="tabla-wrap">
+      <table>
+        <thead><tr><th style="width:32%">Pregunta</th><th>Respuesta sugerida</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>¿Las detecciones son reales o están dibujadas a mano en la demo?</td>
+            <td>Son salida real del modelo <code>sabueso.onnx</code> en CPU. La cámara es simulada (una imagen de AerialYield en bucle) porque no hay robot conectado. Solo las dos alertas de maleza/follaje y la captura pendiente del escenario son sintéticas, para enseñar todos los estados del mapa; la web avisa que el modelo solo evalúa frutos. El escenario de solo frutos se genera con <code>python scripts/cargar_demo.py --sin-alertas --limpiar</code> y se levanta la API por separado; la demo completa <code>demo_offline.py</code> usa el escenario con alertas para mostrar todos los estados del mapa.</td>
+          </tr>
+          <tr>
+            <td>¿Por qué maleza y follaje aparecen como «No evaluado»?</td>
+            <td>El modelo entregado se entrenó solo con frutos (2 clases). La web tiene el diseño y los estados listos, pero no se declara una clase no entrenada como evaluada. Hay un pipeline para un modelo separado de maleza (<code>ml/preparar_maleza.py</code>), pero el dataset GROUNDBASED_WEED está bloqueado por la descarga anti-bots; falta obtener los datos o capturarlos con el robot.</td>
+          </tr>
+          <tr>
+            <td>¿El robot se mueve solo o detecta obstáculos?</td>
+            <td>No. El operario conduce el Go2 con el control remoto; Sabueso enciende cámara, detección y registro. La autonomía no estaba en el alcance actual.</td>
+          </tr>
+          <tr>
+            <td>¿Cuánto tarda en detectar? ¿Sirve para el robot?</td>
+            <td>En la medición histórica en el dock (Jetson Orin, CPU, onnxruntime 1.18.1) tarda mediana 0,46 s por cuadro de cámara y 0,81 s con una imagen densa de 31 tomates; el modelo carga en 0,7 s. A ~2 FPS el robot debe avanzar despacio (~0,3 m/s). No se probó la GPU de la Jetson; hay guía para probar CUDA/TensorRT.</td>
+          </tr>
+          <tr>
+            <td>¿Qué tan preciso es el conteo?</td>
+            <td>En el test de 95 imágenes del mismo invernadero: mAP@0,5 = 0,731; en total detectó 2.102 frutos de 2.200 reales (−4,5 %), con error relativo mediano por imagen de 11,4 %. En móvil mAP@0,5 = 0,815; en dron 0,639. Es optimista para un invernadero nuevo y todavía no se midió con el Go2.</td>
+          </tr>
+          <tr>
+            <td>¿Se pierden datos si se cae la red o la API?</td>
+            <td>No: el robot encola las capturas en disco con escritura atómica y las reenvía al volver la API; el <code>id</code> evita duplicados. Si un JSON está corrupto o la API responde 4xx, va a cuarentena y no bloquea los siguientes. Los recorridos que quedan «en curso» tras un reinicio se marcan como incompletos.</td>
+          </tr>
+          <tr>
+            <td>¿Cumple con la licencia de los datos?</td>
+            <td>AerialYield-T2M es CC BY 4.0 (uso permitido con atribución). Se usan sus anotaciones COCO y splits oficiales; se descartó la exportación YOLO porque repite imágenes entre train/val/test. Para comercializar, las futuras fuentes deben ser CC BY 4.0 o datos propios; Laboro/tomatOD son no comerciales.</td>
+          </tr>
+          <tr>
+            <td>¿Cómo garantizan que no cuenta dos veces el mismo fruto?</td>
+            <td>El rastreador asocia detecciones entre cuadros por IoU/centro y confirma una pista tras 3 avistamientos; en la segunda etapa usa detecciones dudosas (0,3–0,5) solo para mantener pistas existentes, no para crear nuevas. Limitación: sin re-ID, si el robot vuelve a la misma planta más tarde, los IDs son nuevos; por eso se cuenta por zona y pasada.</td>
+          </tr>
+          <tr>
+            <td>¿Qué falta para producción?</td>
+            <td>1) Capturar y etiquetar recorridos reales con la cámara del Go2 (1.500–3.000 imágenes, varias sesiones y hileras) y congelar un test propio; 2) mejorar el detector para frutos pequeños (P3, aumentación, otra fuente como AgRobTomato); 3) datos de maleza/follaje y modelo separado; 4) validar latencia con TensorRT/GPU del dock y probar en campo con el robot real.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="modelos">
+    <h2>Modelos disponibles actualmente para el robot</h2>
+    <p>El robot (dock) solo carga <strong>ONNX</strong> con <code>onnxruntime</code> y lee la lista de clases de un JSON hermano. En la entrega actual hay <strong>un único modelo utilizable</strong>:</p>
+    <div class="tabla-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Modelo / archivo</th>
+            <th>Arquitectura y entrada</th>
+            <th>Clases</th>
+            <th>Rendimiento</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>ml/modelos/sabueso.onnx</code></strong> (72,5 MB)<br><code>sabueso.onnx.json</code></td>
+            <td>Faster R-CNN + MobileNetV3-Large FPN (torchvision, preentrenado en COCO), entrada RGB float32 0–1 en CHW, lado largo 1280 px (lado corto mínimo 853)</td>
+            <td><code>tomate_verde</code><br><code>tomate_maduro</code></td>
+            <td>Test (95 img): mAP@0,5 <strong>0,731</strong>; mAP@[0,5:0,95] 0,460; AP@0,5 verde 0,614 / maduro 0,849; móvil 0,815 vs dron 0,639. Paridad ONNX≈PyTorch (31 detecciones, dif. máx. cajas 0,000 px en la imagen de control). Dock CPU: 0,46 s mediana/cuadro</td>
+            <td><span class="tag tag-ok">Entregado y en uso</span> — copiar ambos archivos a <code>~/Workspace/farmbot/datos/modelo/</code> en el dock. md5 ONNX <code>1c17533a…e921</code></td>
+          </tr>
+          <tr>
+            <td><code>datos/ml_humo/</code> (local, no versionado)</td>
+            <td>Mismo pipeline, 12 imágenes, 2 épocas en CPU</td>
+            <td>Las mismas 2</td>
+            <td>mAP@0,5 val ≈0,23; <code>tomate_maduro</code> no aprendió</td>
+            <td><span class="tag tag-no">Solo prueba de humo</span> — no usar en el robot</td>
+          </tr>
+          <tr>
+            <td>Checkpoint PyTorch <code>mejor.pt</code> (no versionado en Git)</td>
+            <td>Mismos pesos que el ONNX, en PyTorch</td>
+            <td>Las mismas 2</td>
+            <td>—</td>
+            <td><span class="tag tag-medio">Solo para reevaluar/reexportar</span> — no se carga en el dock. El modelo de 960 px anterior (mAP@0,5 0,637 en test histórico) no está en este checkout</td>
+          </tr>
+          <tr>
+            <td><code>sabueso_maleza.onnx</code> (previsto)</td>
+            <td>Modelo separado de una clase con <code>SABUESO_CLASES=maleza</code></td>
+            <td><code>maleza</code></td>
+            <td>Sin métricas: no entrenado</td>
+            <td><span class="tag tag-no">No disponible</span> — falta descargar GROUNDBASED_WEED o capturar datos propios; el script de preparación está probado solo con datos sintéticos</td>
+          </tr>
+          <tr>
+            <td>Detector de hojas / follaje / flor / plaga</td>
+            <td>—</td>
+            <td>—</td>
+            <td>—</td>
+            <td><span class="tag tag-no">No existe modelo</span> — sin dataset con cajas y licencia clara</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="nota"><strong>Importante:</strong> no hay varios modelos de frutos para elegir en el robot; hay un único ONNX de frutos en <code>ml/modelos/</code>. Las alternativas (YOLOX-Nano, D-FINE, RT-DETR, Faster R-CNN con P3) son candidatos de investigación, no modelos ya entrenados. El código ya permite activar P3 con <code>SABUESO_P3=1</code> y EMA con <code>--ema 0.999</code>, pero no hay resultados medidos con esas variantes.</div>
+  </section>
+
+  <section id="mejorar">
+    <h2>¿Se puede mejorar el entrenamiento? Sí: datos y técnicas</h2>
+    <p>El cuello de botella no es «otro modelo más grande», sino <strong>ver mejor los frutos pequeños y medir en el dominio correcto (la cámara del Go2)</strong>. El 50,6 % de las cajas de test son pequeñas (&lt;32² px); en dron, el 76,7 %. El test actual comparte sesiones con entrenamiento (split por bloques, no por sesión), así que sus métricas son optimistas. Hay tres frentes concretos:</p>
+
+    <h3>A. Otras fuentes de datos (públicas y propias)</h3>
+    <div class="tabla-wrap">
+      <table>
+        <thead>
+          <tr><th>Fuente</th><th>Qué aporta</th><th>Licencia / acceso</th><th>Prioridad</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>AerialYield-T2M</strong> (actual)</td>
+            <td>677 imágenes, 14.303 instancias, 6 etapas agrupadas en verde/maduro; 535 de teléfono + 142 de dron; invernadero de Emiratos Árabes</td>
+            <td>CC BY 4.0, Zenodo 22071809 (figura como restringido desde nov-2026; conservar copia local)</td>
+            <td>Base; ponderar más las imágenes de dron, que son el punto débil</td>
+          </tr>
+          <tr>
+            <td><strong>AgRobTomato</strong></td>
+            <td>449 imágenes, ~6.084 cajas, robot AgRob con cámara ZED a 1280×720, invernadero comercial (Portugal). Único dataset público con perspectiva de robot móvil y volumen</td>
+            <td>CC BY 4.0; ZIP ~137 MB</td>
+            <td><span class="tag tag-ok">Añadir primero</span> — aporta dominio robot y frutos verdes; solo ~30 cajas «riped», no sirve para maduros</td>
+          </tr>
+          <tr>
+            <td><strong>BUTom21 / BUTom-ST21</strong></td>
+            <td>BUTom21: 293 imágenes RGB-D de robot (estrés: oclusión, frutos diminutos, desenfoque). BUTom-ST21: 13.671 frames con poses, útil para medir seguimiento</td>
+            <td>CC BY 4.0; Universidad de Bonn (~40 GB ST21)</td>
+            <td>Test de estrés y banco de pruebas del tracker</td>
+          </tr>
+          <tr>
+            <td><strong>Laboro Tomato</strong></td>
+            <td>804 imágenes, 9.777 cajas, primer plano con dos teléfonos; mucho verde</td>
+            <td>CC BY-NC-SA 4.0 (no comercial, compartir derivados)</td>
+            <td>Solo investigación/académico; útil si el proyecto no se comercializa</td>
+          </tr>
+          <tr>
+            <td><strong>tomatOD</strong></td>
+            <td>277 imágenes, 2.418 cajas; validación cruzada, no aporta volumen</td>
+            <td>CC BY-NC-SA 4.0; enlace S3 con error 403</td>
+            <td>Baja</td>
+          </tr>
+          <tr>
+            <td><strong>GROUNDBASED_WEED</strong></td>
+            <td>1.216 imágenes de campo de tomate (España), 20.991 instancias de 5 malezas + tomate + no reconocida, cenital a 1–1,5 m; para un <strong>modelo separado de maleza</strong></td>
+            <td>ODbL 1.0; descarga bloqueada por reto anti-bots de DIGITAL.CSIC</td>
+            <td>Reintentar descarga o pedir a autores; alternativa: capturar con el robot</td>
+          </tr>
+          <tr>
+            <td><strong>Datos propios del Go2</strong></td>
+            <td>La palanca decisiva: 1.500–3.000 frames de la cámara frontal a 0,4–1,0 m, en movimiento, ≥3 sesiones y ≥2 hileras, con luz y fondos variados, negativos duros (hojas, tallos, flores) y oclusiones. Etiquetar con pre-cajas + CVAT y reservar 200–400 imágenes nunca vistas como test congelado</td>
+            <td>Producción propia; sin restricción de licencia</td>
+            <td><span class="tag tag-ok">Mayor impacto real</span> — sin esto no se puede afirmar precisión en Pampa Concordia</td>
+          </tr>
+          <tr>
+            <td>PlantDoc, PlantVillage, TomatoMAP, DeepWeeds, etc.</td>
+            <td>Hojas, flores, malezas de otros cultivos o clasificación sin cajas</td>
+            <td>Licencias de imagen sin auditar o sin cajas</td>
+            <td>Descartadas por ahora (ver <code>ml/fuentes_datasets.md</code>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="aviso"><strong>Para maleza/follaje:</strong> deben ser <em>otro modelo</em> de una clase; no conviene mezclarlos con el de frutos porque AerialYield no anota maleza y GROUNDBASED_WEED no anota frutos: lo que no lleva caja se aprendería como fondo. La web ya está preparada para mostrar «No evaluado» hasta que exista ese modelo.</div>
+
+    <h3>B. Técnicas de entrenamiento</h3>
+    <div class="tabla-wrap">
+      <table>
+        <thead>
+          <tr><th>Técnica</th><th>Situación actual</th><th>Qué haría / impacto esperado</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Resolución 1280 px</td><td><span class="tag tag-ok">Ya aplicada</span></td><td>Subió mAP@0,5 val de 0,658 (960 px) a 0,724; ataca frutos pequeños. Mantener.</td></tr>
+          <tr><td>FPN con P3/P4/P5/P6 y anclas 16–128 px</td><td><span class="tag tag-medio">Código listo</span> (<code>SABUESO_P3=1</code>), sin resultados medidos</td><td>La mayor ganancia esperada en AP de frutos pequeños; medido localmente +38 % de latencia en CPU (841→1.162 ms), hay que medirlo en el Orin. Checkpoint P3 no carga en modelo de 2 niveles.</td></tr>
+          <tr><td>EMA de pesos + gradient clipping</td><td><span class="tag tag-medio">EMA implementada</span> (<code>--ema 0.999</code>); clipping ausente</td><td>Mejora barata de estabilidad; probar A/B contra el modelo base. Excluir BN/bias del weight decay.</td></tr>
+          <tr><td>Aumentación de datos más rica</td><td><span class="tag tag-no">Parcial</span>: solo volteo horizontal y brillo/contraste</td><td>Rotación ±10°, escala 0,75–1,0, matiz ±5, blur/JPEG (Albumentations v2). Estimación +1–3 mAP@0,5.</td></tr>
+          <tr><td>Copy-paste de frutos maduros</td><td><span class="tag tag-no">No</span></td><td>Train tiene 8.475 verdes vs 1.543 maduros (5,5:1); pegar maduros reales (p=0,3) puede subir AP maduro sin añadir verdes.</td></tr>
+          <tr><td>Selección por mAP@[0,5:0,95] / AP small / AP dron</td><td><span class="tag tag-no">No</span>: hoy elige por mAP@0,5</td><td>Optimiza el número correcto (localización fina y frutos pequeños), aunque mAP@0,5 baje. Añadir parada temprana y varias semillas.</td></tr>
+          <tr><td>Umbral por clase optimizado en val (F2)</td><td><span class="tag tag-medio">Umbral global 0,5</span></td><td>Un falso negativo (fruto no contado) pesa más que un falso positivo; calibrar umbral por clase en validación.</td></tr>
+          <tr><td>Splits por sesión/recorrido (LOSO, GroupKFold)</td><td><span class="tag tag-no">Hoy por bloques de 300 frames</span></td><td>El test actual comparte sesiones con train; con datos propios, separar por recorrido/hilera/fecha para medir generalización real y usar intervalos de confianza.</td></tr>
+          <tr><td>Detectores de una etapa (YOLOX-Nano, D-FINE-S, RT-DETR)</td><td><span class="tag tag-no">No probados</span></td><td>Menor latencia o mejor AP small en COCO; con solo 677 imágenes pueden sobreajustar. Comparar con el mismo split y taxonomía; YOLOX-Nano además es ligero para el Orin.</td></tr>
+          <tr><td>Teselas / zoom adaptativo (SAHI)</td><td><span class="tag tag-no">No</span></td><td>Recupera frutos de 10–20 px, a costa de ~4× inferencia; útil si el presupuesto de latencia lo permite.</td></tr>
+          <tr><td>TensorRT FP16 / GPU en la Jetson</td><td><span class="tag tag-no">Solo CPU probada</span></td><td>Mayor throughput en el dock (hay guía de CUDA); primero medir latencia real y luego decidir poda/cuantización.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>C. Orden recomendado si se retoma el entrenamiento</h3>
+    <ol>
+      <li><strong>Medir primero</strong> (1 día): reportar AP small/medium/large, AP@0,75, por clase y por fuente/sesión; congelar un test propio del Go2. Sin esto, una mejora puede ser ruido.</li>
+      <li><strong>Cambios baratos</strong> (A/B): P3, aumentación más rica, EMA + gradient clipping, copy-paste de maduros, umbral por clase. Repetir con 2 semillas y mismo split.</li>
+      <li><strong>Sumar AgRobTomato</strong> (CC BY 4.0) deduplicando por hash y separando por sesión; luego buscar BUTom21 para estrés y BUTom-ST21 para tracker.</li>
+      <li><strong>Capturar y etiquetar el Go2</strong> (la palanca real): 1.500–3.000 imágenes, ≥3 sesiones, ≥2 hileras, test ciego de 200–400 imágenes; reentrenar y comparar contra la línea base.</li>
+      <li><strong>Ampliar clases</strong> cuando existan datos: modelo separado de maleza (GROUNDBASED_WEED o captura propia) y luego follaje/flor/plaga. Recién entonces conectar alertas reales en el mapa.</li>
+      <li><strong>Optimizar despliegue</strong>: medir P3/ONNX en el Orin (CPU vs GPU/TensorRT), y si hace falta un detector de una etapa (D-FINE/RT-DETR/YOLOX) o teselas.</li>
+    </ol>
+    <div class="exito"><strong>Regla de aceptación propuesta:</strong> una mejora se acepta si sube mAP@0,5 y AP small en el test propio del Go2 sin caer más de 2–3 puntos en el test de AerialYield. Si solo sube en AerialYield, no necesariamente sirve para el robot.</div>
+  </section>
+
+  <section id="simulacro">
+    <h2>Simulacro de ensayo (con cronómetro y lista de pasos)</h2>
+    <p>Practica la defensa completa antes de hacerla frente al profesor. Marca cada paso a medida que lo cumples y usa el cronómetro para medir tu tiempo. Hazlo primero con la <strong>demo sin robot</strong> (siempre disponible) y, cuando tengas el robot, repítelo en real. <strong>Consejo:</strong> ensaya en voz alta como si el profesor estuviera delante; no leas la guía palabra por palabra.</p>
+
+    <div class="simulacro-barra">
+      <span class="cronometro" id="cronometro" aria-live="off">00:00</span>
+      <button type="button" id="btn-iniciar" class="guia-btn">Iniciar simulacro</button>
+      <button type="button" id="btn-pausar" class="guia-btn guia-btn--secundario">Pausar</button>
+      <button type="button" id="btn-reiniciar" class="guia-btn guia-btn--secundario">Reiniciar</button>
+      <span class="progreso-texto" id="progreso-texto">0 de 10 pasos</span>
+      <div class="barra-progreso"><div class="barra-progreso__relleno" id="barra-progreso"></div></div>
+    </div>
+    <p class="sb-muted" style="font-size:.88rem;color:var(--gris);margin-top:-4px">El cronómetro y las casillas son solo de esta página; al recargar se reinician. Meta: terminar entre <strong>7 y 10 minutos</strong> sin trabarte.</p>
+
+    <h3>Simulacro exprés con demo sin robot (meta 5–8 min)</h3>
+    <p><strong>Preparación (1 min):</strong> en una terminal ejecuta <code>.\.venv\Scripts\python.exe scripts\demo_offline.py --abrir</code> y espera a que abra <code>http://127.0.0.1:5000</code>. Deja esta guía abierta en otra pestaña o en el teléfono. Pulsa <strong>Iniciar simulacro</strong> y marca cada paso al completarlo.</p>
+
+    <ul class="checklist-simulacro" id="lista-simulacro">
+      <li><label><input type="checkbox" class="check-paso"><span><strong>1. Arranque y presentación (30 s).</strong> La web está abierta en <strong>Inicio</strong>. Di tu resumen de 30 s: qué es Sabueso, qué detecta (frutos verdes y maduros) y que el robot no se mueve solo.</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>2. Inicio (45 s).</strong> Señala el aviso «Solo frutos · maleza y follaje no evaluados», las tarjetas (hoy: 22 capturas, 11 zonas observadas, 2 zonas por revisar, 252 frutos) y la lista «Zonas por revisar». Menciona que H3·Z4 figura como «Sin datos» y que «sin datos no significa sin problemas».</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>3. Zonas (1 min).</strong> En <strong>Zonas</strong>, abre <strong>H1·Z1</strong>: muestra la foto con cajas, los conteos, el modelo y el historial. Luego abre <strong>H1·Z2</strong> (alerta de maleza, aclara que la caja es sintética para enseñar el estado) y <strong>H3·Z4</strong> («Sin datos»).</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>4. Recorrido en vivo (1 min).</strong> En <strong>Recorrido</strong>, muestra el video con los frutos numerados y los contadores (30 contados, 24 verdes, 6 maduros). Señala «Salud del sistema»: cámara, detector «Modelo cargado», backend CPU, análisis en vivo.</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>5. Iniciar recorrido (1,5 min).</strong> Elige <strong>Hilera 1</strong> y <strong>Zona 1</strong> y pulsa <strong>Iniciar recorrido</strong>. Espera la primera captura (en esta laptop tarda ~10 s porque el video en vivo y el recorrido comparten CPU; es normal). Debe aparecer «Hilera 1 · Zona 1» con «30 frutos».</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>6. Cambio de zona en caliente y detener (1 min).</strong> <em>Antes de que pasen 30 s</em> (la demo se detiene sola a los 30 s), cambia a <strong>Hilera 2 · Zona 1</strong>, pulsa <strong>Aplicar zona</strong> y verifica «Zona activa: Hilera 2 · Zona 1». Espera la siguiente captura (~10 s) y pulsa <strong>Detener recorrido</strong>. Si la demo ya se detuvo, repite el paso 5 y haz el cambio antes.</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>7. Historial, exportación y respaldo (45 s).</strong> En <strong>Historial</strong> muestra el gráfico, la tabla «Por día» y la lista de recorridos. Señala «Exportar todo (CSV)», «Exportar CSV de la zona» (en la ficha de una zona) y «Respaldo de datos (SQLite)» en la barra lateral.</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>8. Resiliencia y límites (45 s).</strong> Explica que si se cae la API el robot encola capturas en disco y las reenvía sin duplicar; que el recorrido huérfano se marca incompleto; y los límites: solo 2 clases, un invernadero de origen, aún no medido con la cámara del Go2, sin re-ID al volver a la misma planta.</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>9. Mejoras y plan B (30 s).</strong> Cierra con el plan: modelo entrenado en Colab/GPU, AgRobTomato (CC BY 4.0), captura propia con el Go2, P3/aumentación, y modelo separado de maleza. Recuerda que la demo offline es el plan B si falla el robot.</span></label></li>
+      <li><label><input type="checkbox" class="check-paso"><span><strong>10. Ronda de preguntas (1 min).</strong> Practica en voz alta dos respuestas de la sección <a href="#preguntas">Preguntas del profesor</a>: «¿las detecciones son reales?» y «¿por qué maleza/follaje aparecen como No evaluado?».</span></label></li>
+    </ul>
+
+    <h3>Simulacro con el robot real (cuando lo tengas conectado)</h3>
+    <ol>
+      <li><strong>Red y energía:</strong> router «Sabueso-Campo» encendido y notebook conectado (o cable del laboratorio); Go2 encendido y con batería; mando a mano.</li>
+      <li><strong>Servicios:</strong> desde WSL/Linux en <code>sabueso/</code>: <code>bash scripts/iniciar_en_robot.sh unitree@10.42.10.110 iniciar cpu</code> y luego <code>... estado</code>. Debe mostrar web 200 y video activo.</li>
+      <li><strong>Abrir la web:</strong> <code>http://10.42.10.110:5000</code> (laboratorio con cable: <code>http://192.168.123.18:5000</code>). En <strong>Recorrido</strong>, confirma cámara en vivo y «Modelo cargado».</li>
+      <li><strong>Recorrido de prueba:</strong> con el robot quieto o guiado muy despacio (~0,3 m/s), elige Hilera/Zona, pulsa <strong>Iniciar recorrido</strong>, espera 2–3 capturas, prueba <strong>Aplicar zona</strong> y pulsa <strong>Detener recorrido</strong>. Verifica que la captura queda en Inicio/Zonas/Historial.</li>
+      <li><strong>Ensayo completo:</strong> repite los pasos 1–10 de arriba usando la web del robot. Si algo falla, ejecuta <code>... detener</code> y cambia a la demo offline; no intentes arreglar el robot delante del profesor.</li>
+    </ol>
+
+    <div class="exito"><strong>Regla de oro del simulacro:</strong> si te pierdes, vuelve a la pantalla <strong>Inicio</strong> y sigue el orden Inicio → Zonas → Recorrido → Historial. Ten la demo offline ya probada y el modelo del robot respaldado antes de reemplazarlo por uno nuevo.</div>
+  </section>
+
+  <section id="chuleta">
+    <h2>Chuleta rápida</h2>
+    <div class="two-col">
+      <div>
+        <h4>Demo completa (recomendada)</h4>
+<pre><code>cd C:\Users\alumnos.LAPTOP-LGABPBVS\Documents\semestre\p4\sabueso
+.\.venv\Scripts\python.exe scripts\demo_offline.py --abrir</code></pre>
+        <p>Abrir <code>http://127.0.0.1:5000</code>.</p>
+        <h4>Variantes útiles</h4>
+<pre><code># Sin video simulado (si el puerto 8080 está ocupado)
+.\.venv\Scripts\python.exe scripts\demo_offline.py --sin-video --abrir
+
+# Otro puerto web (la cámara sigue en 8080)
+.\.venv\Scripts\python.exe scripts\demo_offline.py --puerto 5001 --abrir
+
+# Escenario solo de frutos, sin cajas sintéticas de alerta
+# (requiere levantar la API aparte; demo_offline recarga el escenario completo)
+.\.venv\Scripts\python.exe scripts\cargar_demo.py --sin-alertas --limpiar</code></pre>
+      </div>
+      <div>
+        <h4>Rutas de la web</h4>
+        <ul>
+          <li><code>/#/inicio</code> — resumen del día</li>
+          <li><code>/#/zonas</code> — mapa de hileras y zonas</li>
+          <li><code>/#/zonas/&lt;id&gt;</code> — ficha de zona (p. ej. <code>/#/zonas/2</code>)</li>
+          <li><code>/#/recorrido</code> — video en vivo y control</li>
+          <li><code>/#/historial</code> — gráfico, tabla y recorridos</li>
+        </ul>
+        <h4>Pruebas (opcional)</h4>
+<pre><code>.\.venv\Scripts\python.exe -m pytest tests -q
+cd ui\api
+..\..\.venv\Scripts\python.exe -m unittest -q</code></pre>
+        <h4>Datos de la demo</h4>
+        <p>Se escriben en <code>datos/demo_web</code> y <code>datos/demo_robot</code> (ignorados por Git). Al terminar se pueden borrar; no afecta a <code>ui/datos</code>.</p>
+      </div>
+    </div>
+    <div class="nota"><strong>Si algo falla frente al profesor:</strong> si la web no abre, revisa que la terminal siga mostrando «Sabueso demo offline listo» y que el puerto 5000 esté libre; si el video no aparece, prueba <code>--sin-video</code> (la demo sigue funcionando para iniciar/detener y mostrar detecciones en las capturas); si el navegador no se abre solo, escribe <code>http://127.0.0.1:5000</code> a mano. Para cerrar: <span class="kbd">Ctrl</span> + <span class="kbd">C</span> o cierra la ventana de la terminal.</div>
+  </section>
+
+</main>
+
+<footer>
+  Guía de defensa generada para Sabueso · Proyecto IV · datos y métricas tomados de <code>ml/README.md</code>, <code>ml/modelos/README.md</code>, <code>documentacion/investigacion/reports/</code> y <code>scripts/cargar_demo.py</code>. Rama <code>develop</code>, commit <code>c128d6e</code>.
+</footer>
+
+<script>
+(function () {
+  var lista = document.getElementById('lista-simulacro');
+  var cronometro = document.getElementById('cronometro');
+  var textoProgreso = document.getElementById('progreso-texto');
+  var barra = document.getElementById('barra-progreso');
+  var btnIniciar = document.getElementById('btn-iniciar');
+  var btnPausar = document.getElementById('btn-pausar');
+  var btnReiniciar = document.getElementById('btn-reiniciar');
+  if (!lista || !cronometro) return;
+  var casillas = Array.prototype.slice.call(lista.querySelectorAll('.check-paso'));
+  var segundos = 0;
+  var intervalo = null;
+
+  function pintarTiempo() {
+    var m = Math.floor(segundos / 60);
+    var s = segundos % 60;
+    cronometro.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function pintarProgreso() {
+    var hechos = casillas.filter(function (c) { return c.checked; }).length;
+    textoProgreso.textContent = hechos + ' de ' + casillas.length + ' pasos';
+    barra.style.width = (casillas.length ? (hechos / casillas.length) * 100 : 0) + '%';
+    casillas.forEach(function (c) {
+      var li = c.closest('li');
+      if (li) li.classList.toggle('hecho', c.checked);
+    });
+  }
+  function corriendo() { return intervalo !== null; }
+  btnIniciar.addEventListener('click', function () {
+    if (corriendo()) return;
+    intervalo = window.setInterval(function () { segundos += 1; pintarTiempo(); }, 1000);
+    btnIniciar.textContent = 'En marcha…';
+  });
+  btnPausar.addEventListener('click', function () {
+    if (!corriendo()) return;
+    window.clearInterval(intervalo);
+    intervalo = null;
+    btnIniciar.textContent = 'Continuar';
+  });
+  btnReiniciar.addEventListener('click', function () {
+    if (corriendo()) { window.clearInterval(intervalo); intervalo = null; }
+    segundos = 0;
+    btnIniciar.textContent = 'Iniciar simulacro';
+    casillas.forEach(function (c) { c.checked = false; });
+    pintarTiempo();
+    pintarProgreso();
+  });
+  casillas.forEach(function (c) { c.addEventListener('change', pintarProgreso); });
+  pintarTiempo();
+  pintarProgreso();
+})();
+</script>
+
+</body>
+</html>

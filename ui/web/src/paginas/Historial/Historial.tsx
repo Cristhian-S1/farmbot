@@ -4,7 +4,7 @@ import Insignia from '../../componentes/Insignia'
 import Tarjeta from '../../componentes/Tarjeta'
 import { enlace } from '../../hooks/useRuta'
 import { ESTADOS_RECORRIDO } from '../../utilidades/estados'
-import { formatoFechaHora, formatoHoraCorta, plural } from '../../utilidades/formato'
+import { formatoFechaHora, formatoHora24, plural } from '../../utilidades/formato'
 import { diaElegido, nombreDia, seleccionDia } from '../../utilidades/seleccion'
 import type { PropsPagina } from '../contexto'
 import GraficoRecorridos, { LeyendaGrafico } from './GraficoRecorridos'
@@ -51,7 +51,7 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                   <th className="num">Maleza</th>
                   <th className="num">Follaje</th>
                   <th className="num">Frutos</th>
-                  <th />
+                  <th className="sb-tabla-accion"><span className="sb-sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -59,7 +59,7 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                   <tr key={d.dia} aria-current={d.dia === diaMostrado ? 'true' : undefined}>
                     <td>{nombreDia(d.dia)}</td>
                     <td className="sb-num">
-                      {formatoHoraCorta(d.inicio)} – {d.en_curso ? 'en curso' : formatoHoraCorta(d.fin)}
+                      {formatoHora24(d.inicio)} – {d.en_curso ? 'en curso' : formatoHora24(d.fin)}
                     </td>
                     <td className="num">{d.recorridos}</td>
                     <td className="num">{d.capturas}</td>
@@ -67,7 +67,7 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                     <td className="num">{d.zonas_maleza}</td>
                     <td className="num">{d.zonas_follaje}</td>
                     <td className="num">{d.verdes + d.maduros}</td>
-                    <td>
+                    <td className="sb-tabla-accion">
                       <button type="button" className="sb-link" onClick={() => verDia(d.dia)}>
                         Ver día
                       </button>
@@ -81,6 +81,7 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
       )}
       <Tarjeta
         titulo="Recorridos"
+        extra={<a className="sb-link" href="/api/exportar.csv" download>Exportar todo (CSV)</a>}
         pie={recorridos.length ? `Mostrando ${plural(recorridos.length, 'recorrido')}. "Maleza" y "Follaje" cuentan zonas por revisar; "Hallazgos" cuenta detecciones de ambos grupos; "Frutos", frutos distintos.` : undefined}
       >
         {!recorridos.length ? (
@@ -101,14 +102,14 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                   <th className="num">Frutos</th>
                   <th className="num">Sin zona</th>
                   <th>Modelo</th>
-                  <th />
+                  <th className="sb-tabla-accion"><span className="sb-sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
                 {recorridos.map((r) => (
                   <tr key={r.id} aria-current={r.id === elegido ? 'true' : undefined}>
                     <td className="sb-num">{formatoFechaHora(r.inicio)}</td>
-                    <td className="sb-num">{r.fin ? formatoHoraCorta(r.fin) : '–'}</td>
+                    <td className="sb-num">{r.fin ? formatoHora24(r.fin) : '–'}</td>
                     <td><Insignia {...ESTADOS_RECORRIDO[r.estado]} /></td>
                     <td className="num">{r.capturas}</td>
                     <td className="num">{r.zonas}</td>
@@ -118,7 +119,7 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                     <td className="num">{r.verdes + r.maduros}</td>
                     <td className="num">{r.sin_zona}</td>
                     <td>{r.modelo ? `${r.modelo} ${r.modelo_version}` : 'Sin registrar'}</td>
-                    <td>
+                    <td className="sb-tabla-accion">
                       <button type="button" className="sb-link" onClick={() => verMapa(r.id)}>
                         Ver mapa
                       </button>

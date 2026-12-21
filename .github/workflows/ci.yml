@@ -29,7 +29,11 @@ jobs:
       - run: python -m compileall -q src ui/api
 
   api:
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: ui/api
@@ -40,6 +44,32 @@ jobs:
           python-version: "3.8"
       - run: pip install -r requirements.txt
       - run: python -m unittest -v
+
+  # Pruebas sin hardware del robot, tracker, detector y demo (sin PyTorch).
+  robot:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - run: >-
+          pip install numpy==1.24.4 opencv-python-headless==4.10.0.84 onnxruntime==1.18.1
+          "Flask>=3.0,<3.1" pytest
+      - run: python -m pytest tests -q --ignore=tests/test_ml.py
+
+  # Pruebas del pipeline de entrenamiento/evaluación (PyTorch CPU).
+  ml:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: >-
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install numpy opencv-python-headless pycocotools pytest onnx onnxruntime
+      - run: python -m pytest tests/test_ml.py -q
 
   web:
     runs-on: ubuntu-22.04

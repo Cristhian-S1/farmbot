@@ -10,13 +10,26 @@ import type {
 } from './tipos'
 import { PREFIJO_DIA } from '../utilidades/seleccion'
 
+const TIEMPO_MAXIMO_MS = 15000
+
 async function pedir<T>(url: string, opciones?: RequestInit): Promise<T> {
-  const respuesta = await fetch(url, opciones)
-  const datos = await respuesta.json().catch(() => null)
-  if (!respuesta.ok) {
-    throw new Error(datos?.error ?? `La API respondió ${respuesta.status}`)
+  const control = new AbortController()
+  const temporizador = window.setTimeout(() => control.abort(), TIEMPO_MAXIMO_MS)
+  try {
+    const respuesta = await fetch(url, { ...opciones, signal: control.signal })
+    const datos = await respuesta.json().catch(() => null)
+    if (!respuesta.ok) {
+      throw new Error(datos?.error ?? `La API respondió ${respuesta.status}`)
+    }
+    return datos as T
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') {
+      throw new Error('La API tardó demasiado en responder')
+    }
+    throw e
+  } finally {
+    window.clearTimeout(temporizador)
   }
-  return datos as T
 }
 
 function enviar<T>(url: string, cuerpo: object = {}): Promise<T> {
@@ -51,8 +64,14 @@ export const api = {
   iniciar: (hilera: number | null, zona: number | null) =>
     enviar<{ recorrido: string }>('/api/recorridos', { hilera, zona }),
   detener: () => enviar<{ recorrido: string | null }>('/api/recorridos/actual/detener'),
+  cambiarZona: (hilera: number, zona: number) =>
+    enviar<{ hilera: number; zona: number }>('/api/recorridos/actual/zona', { hilera, zona }),
 }
 
 export function urlFoto(nombre: string): string {
   return `/fotos/${encodeURIComponent(nombre)}`
+}
+
+export function urlExportarZona(zona: number, seleccion: string | null): string {
+  return conRecorrido(`/api/zonas/${zona}/exportar.csv`, seleccion)
 }

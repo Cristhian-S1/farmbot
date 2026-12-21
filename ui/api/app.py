@@ -5,13 +5,16 @@ Uso, desde ui/api:
 API en http://<equipo>:5000/api. Si existe ui/web/dist (npm run build), también
 sirve la web React en http://<equipo>:5000.
 """
+import io
 import json
 import os
+import tempfile
+from datetime import datetime
 
-from flask import Flask, abort, jsonify, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
 from almacenamiento import ESTADOS_RECORRIDO, Almacenamiento
-from control import ControlRecorrido, RecorridoEnCurso, python_robot
+from control import ControlRecorrido, RecorridoEnCurso, RecorridoNoEnCurso, python_robot
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 DATOS_DIR = os.environ.get("SABUESO_UI_DATOS", os.path.join(AQUI, "..", "datos"))
@@ -29,8 +32,12 @@ def _json():
     return datos
 
 
+MAX_CUERPO_BYTES = int(os.environ.get("SABUESO_MAX_CUERPO_BYTES", str(8 * 1024 * 1024)))
+
+
 def crear_app(almacenamiento, control, web_dir=WEB_DIR):
     app = Flask(__name__, static_folder=None)
+    app.config["MAX_CONTENT_LENGTH"] = MAX_CUERPO_BYTES
 
     @app.route("/api/estructura")
     def estructura():
@@ -73,9 +80,21 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
 
     @app.route("/api/recorridos", methods=["POST"])
     def iniciar_recorrido():
-        datos = request.get_json(silent=True) or {}
+        datos = request.get_json(silent=True)
+        if datos is None:
+            datos = {}
+        if not isinstance(datos, dict):
+            abort(400, "se esperaba un objeto JSON")
+        hilera, zona = datos.get("hilera"), datos.get("zona")
+        if zona is not None and hilera is None:
+            abort(400, "indica la hilera junto con la zona")
+        if hilera is not None:
+            if almacenamiento.hilera_id(hilera) is None:
+                abort(400, "la hilera no existe")
+            if zona is not None and almacenamiento.zona_id(hilera, zona) is None:
+                abort(400, "la zona no existe en esa hilera")
         try:
-            recorrido_id = control.iniciar(datos.get("hilera"), datos.get("zona"))
+            recorrido_id = control.iniciar(hilera, zona)
         except RecorridoEnCurso as e:
             abort(409, "ya hay un recorrido en curso: %s" % e)
         except OSError as e:
@@ -89,6 +108,24 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
     @app.route("/api/recorridos/actual/detener", methods=["POST"])
     def detener_recorrido():
         return jsonify(ok=True, recorrido=control.detener())
+
+    @app.route("/api/recorridos/actual/zona", methods=["POST"])
+    def cambiar_zona_activa():
+        datos = request.get_json(silent=True)
+        if not isinstance(datos, dict):
+            abort(400, "se esperaba un objeto JSON")
+        hilera, zona = datos.get("hilera"), datos.get("zona")
+        if hilera in (None, "") or zona in (None, ""):
+            abort(400, "indica hilera y zona")
+        if almacenamiento.hilera_id(hilera) is None:
+            abort(400, "la hilera no existe")
+        if almacenamiento.zona_id(hilera, zona) is None:
+            abort(400, "la zona no existe en esa hilera")
+        try:
+            nueva = control.cambiar_zona(hilera, zona)
+        except RecorridoNoEnCurso:
+            abort(409, "no hay un recorrido en curso")
+        return jsonify(ok=True, **nueva)
 
     @app.route("/api/recorridos/<recorrido_id>/incidencias")
     def listar_incidencias(recorrido_id):
@@ -117,16 +154,51 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
 
     @app.route("/api/capturas")
     def listar_capturas():
+        limite = max(1, min(int(request.args.get("limite", 50)), 200))
         return jsonify(almacenamiento.listar_capturas(
             request.args.get("recorrido"),
             solo_con_hallazgos=request.args.get("hallazgos") == "1",
-            limite=min(int(request.args.get("limite", 50)), 200),
+            limite=limite,
             dia=request.args.get("dia"),
         ))
 
     @app.route("/fotos/<nombre>")
     def foto(nombre):
         return send_from_directory(almacenamiento.fotos_dir, nombre)
+
+    @app.route("/api/exportar.csv")
+    def exportar_csv():
+        dia, recorrido_id = request.args.get("dia"), request.args.get("recorrido")
+        texto = almacenamiento.exportar_csv(recorrido_id=recorrido_id, dia=dia)
+        nombre = "sabueso_%s.csv" % (dia or recorrido_id or "todo")
+        return Response("\ufeff" + texto, mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="%s"' % nombre})
+
+    @app.route("/api/zonas/<int:zona_id>/exportar.csv")
+    def exportar_zona_csv(zona_id):
+        if not almacenamiento.existe_zona(zona_id):
+            abort(404, "la zona no existe")
+        dia, recorrido_id = request.args.get("dia"), request.args.get("recorrido")
+        texto = almacenamiento.exportar_csv(recorrido_id=recorrido_id, zona_id=zona_id, dia=dia)
+        nombre = "sabueso_zona_%d_%s.csv" % (zona_id, dia or recorrido_id or "todo")
+        return Response("\ufeff" + texto, mimetype="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="%s"' % nombre})
+
+    @app.route("/api/respaldo")
+    def respaldo():
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = os.path.join(tmp, "sabueso.db")
+            almacenamiento.respaldo(ruta)
+            with open(ruta, "rb") as f:
+                datos = io.BytesIO(f.read())
+        nombre = "sabueso_%s.db" % datetime.now().strftime("%Y%m%d-%H%M%S")
+        return send_file(datos, mimetype="application/vnd.sqlite3", as_attachment=True, download_name=nombre)
+
+    @app.errorhandler(413)
+    def cuerpo_demasiado_grande(e):
+        if request.path.startswith("/api/"):
+            return jsonify(ok=False, error="el cuerpo supera el tamaño máximo permitido"), 413
+        return e
 
     @app.errorhandler(ValueError)
     def valor_no_valido(e):
@@ -156,9 +228,20 @@ def crear_app(almacenamiento, control, web_dir=WEB_DIR):
 def main():
     with open(ESTRUCTURA) as f:
         almacenamiento = Almacenamiento(DATOS_DIR, json.load(f))
+    recuperados = almacenamiento.recuperar_en_curso()
+    if recuperados:
+        print("aviso: %d recorrido(s) en curso de una ejecución anterior quedaron como incompletos" % recuperados, flush=True)
     control = ControlRecorrido(almacenamiento, os.path.abspath(SRC_DIR), python_robot(SRC_DIR),
                                "http://127.0.0.1:%d" % PUERTO, DATOS_DIR)
-    crear_app(almacenamiento, control).run(host=HOST, port=PUERTO, threaded=True)
+    app = crear_app(almacenamiento, control)
+    try:
+        from waitress import serve
+    except ImportError:
+        print("aviso: waitress no está instalado; usando el servidor de desarrollo de Flask", flush=True)
+        app.run(host=HOST, port=PUERTO, threaded=True)
+    else:
+        # Waitress 2.1.x es compatible con Python 3.8 (dock); 3.x con Python 3.9+.
+        serve(app, host=HOST, port=PUERTO, threads=8)
 
 
 if __name__ == "__main__":

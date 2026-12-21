@@ -31,6 +31,8 @@ export function useConsulta<T>(
 
   useEffect(() => {
     let activo = true
+    let temporizador: number | undefined
+    // Encadena la siguiente consulta al terminar la anterior: evita solapamientos y respuestas viejas.
     const cargar = () =>
       consultarRef
         .current()
@@ -40,13 +42,16 @@ export function useConsulta<T>(
           setError(null)
         })
         .catch((e: Error) => activo && setError(e.message))
-        .finally(() => activo && setCargando(false))
+        .finally(() => {
+          if (!activo) return
+          setCargando(false)
+          if (intervaloMs) temporizador = window.setTimeout(cargar, intervaloMs)
+        })
 
     cargar()
-    const id = intervaloMs ? setInterval(cargar, intervaloMs) : undefined
     return () => {
       activo = false
-      clearInterval(id)
+      if (temporizador !== undefined) window.clearTimeout(temporizador)
     }
   }, [clave, intervaloMs, vuelta])
 

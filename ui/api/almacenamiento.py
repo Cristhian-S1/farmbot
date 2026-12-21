@@ -12,12 +12,22 @@ Las consultas del mapa, la ficha y las capturas aceptan un recorrido o un día
 (`dia`, AAAA-MM-DD o "ultimo"): con un día se juntan todos sus recorridos.
 """
 import base64
+import binascii
+import csv
+import hashlib
+import io
 import json
+import math
 import os
 import re
 import sqlite3
 from collections import Counter
+from contextlib import contextmanager
 from datetime import datetime
+
+MAX_FOTO_BYTES = 5 * 1024 * 1024
+ANALISIS_VALIDOS = ("listo", "pendiente", "error")
+CLASES_EVALUADAS_POR_DEFECTO = ["tomate_verde", "tomate_maduro"]
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS sectores (
@@ -144,12 +154,65 @@ def _en(ids):
     return ", ".join("?" * len(ids)) if ids else "NULL"
 
 
+def _texto(valor, campo, maximo=128):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ValueError("%s debe ser texto no vacío" % campo)
+    if len(valor) > maximo:
+        raise ValueError("%s supera %d caracteres" % (campo, maximo))
+    return valor.strip()
+
+
+def _fecha_iso(valor):
+    try:
+        datetime.fromisoformat(valor)
+    except (TypeError, ValueError):
+        raise ValueError("fecha no válida: %r" % (valor,))
+    return valor
+
+
+def _numero_finito(valor, campo):
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+        raise ValueError("%s debe ser un número finito" % campo)
+    return float(valor)
+
+
+def _normalizar_deteccion(d):
+    if not isinstance(d, dict):
+        raise ValueError("cada detección debe ser un objeto")
+    for campo in ("clase", "confianza", "caja"):
+        if campo not in d:
+            raise ValueError("cada detección necesita clase, confianza y caja [x1, y1, x2, y2]")
+    clase = _texto(d["clase"], "clase", 64)
+    confianza = _numero_finito(d["confianza"], "confianza")
+    if not 0.0 <= confianza <= 1.0:
+        raise ValueError("confianza fuera de rango [0, 1]: %s" % confianza)
+    caja = d["caja"]
+    if not isinstance(caja, (list, tuple)) or len(caja) != 4:
+        raise ValueError("cada detección necesita caja [x1, y1, x2, y2]")
+    x1, y1, x2, y2 = [_numero_finito(v, "caja") for v in caja]
+    if x1 < 0 or y1 < 0 or x2 <= x1 or y2 <= y1:
+        raise ValueError("caja inválida: %s" % (list(caja),))
+    seguimiento = d.get("seguimiento")
+    if seguimiento is not None:
+        try:
+            if isinstance(seguimiento, bool):
+                raise ValueError
+            seguimiento = int(seguimiento)
+        except (TypeError, ValueError):
+            raise ValueError("seguimiento debe ser entero")
+        if seguimiento < 0:
+            raise ValueError("seguimiento debe ser no negativo")
+    return {"clase": clase, "confianza": confianza, "caja": [int(v) for v in caja], "seguimiento": seguimiento}
+
+
 class Almacenamiento:
     def __init__(self, datos_dir, estructura):
         self.fotos_dir = os.path.join(datos_dir, "fotos")
         os.makedirs(self.fotos_dir, exist_ok=True)
         self.ruta_db = os.path.join(datos_dir, "sabueso.db")
+        self.clases_evaluadas = list(estructura.get("clases_evaluadas", CLASES_EVALUADAS_POR_DEFECTO))
         with self._conectar() as db:
+            db.execute("PRAGMA journal_mode = WAL")
             db.executescript(ESQUEMA)
             # Bases creadas antes del rastreador: se agrega la columna sin tocar los datos.
             if "seguimiento" not in {f[1] for f in db.execute("PRAGMA table_info(detecciones)")}:
@@ -157,11 +220,21 @@ class Almacenamiento:
             db.executemany("INSERT OR IGNORE INTO clases VALUES (?, ?, ?)", CLASES)
             self._cargar_estructura(db, estructura)
 
+    @contextmanager
     def _conectar(self):
-        db = sqlite3.connect(self.ruta_db)
+        """Conexión por operación: confirma o revierte y SIEMPRE cierra (necesario en Windows)."""
+        db = sqlite3.connect(self.ruta_db, timeout=10)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
-        return db
+        db.execute("PRAGMA busy_timeout = 5000")
+        try:
+            yield db
+            db.commit()
+        except BaseException:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def _cargar_estructura(self, db, estructura):
         """Crea el sector, sus hileras y zonas. Agrega las que falten; no borra nada."""
@@ -191,7 +264,7 @@ class Almacenamiento:
         for f in filas:
             hileras.setdefault(f["hilera"], []).append({"id": f["id"], "numero": f["numero"]})
         sector["hileras"] = [{"numero": n, "zonas": z} for n, z in hileras.items()]
-        return {"sector": sector, "clases": clases}
+        return {"sector": sector, "clases": clases, "clases_evaluadas": list(self.clases_evaluadas)}
 
     def _zona_id(self, db, hilera, zona):
         h, z = _numero(hilera), _numero(zona)
@@ -201,6 +274,20 @@ class Almacenamiento:
             "SELECT z.id FROM zonas z JOIN hileras h ON h.id = z.hilera_id "
             "WHERE h.sector_id = 1 AND h.numero = ? AND z.numero = ?", (h, z)
         ).fetchone()
+        return fila[0] if fila else None
+
+    def zona_id(self, hilera, zona):
+        """Id de la zona si existe en la estructura, o None."""
+        with self._conectar() as db:
+            return self._zona_id(db, hilera, zona)
+
+    def hilera_id(self, hilera):
+        """Id de la hilera si existe en la estructura, o None."""
+        h = _numero(hilera)
+        if h is None:
+            return None
+        with self._conectar() as db:
+            fila = db.execute("SELECT id FROM hileras WHERE sector_id = 1 AND numero = ?", (h,)).fetchone()
         return fila[0] if fila else None
 
     # Recorridos
@@ -213,16 +300,34 @@ class Almacenamiento:
                 (recorrido_id, inicio or _ahora(), iniciado_por),
             )
 
-    def cerrar_recorrido(self, recorrido_id, estado):
+    def cerrar_recorrido(self, recorrido_id, estado, fin=None):
         """Cierra un recorrido en curso. Uno ya cerrado no cambia."""
         if estado not in ESTADOS_RECORRIDO or estado == "en_curso":
             raise ValueError("estado de cierre no válido: %s" % estado)
         with self._conectar() as db:
             cursor = db.execute(
                 "UPDATE recorridos SET estado = ?, fin = ? WHERE id = ? AND estado = 'en_curso'",
-                (estado, _ahora(), recorrido_id),
+                (estado, fin or _ahora(), recorrido_id),
             )
             return cursor.rowcount == 1
+
+    def recuperar_en_curso(self, motivo="La API se reinició con el recorrido en curso"):
+        """Marca como incompletos los recorridos que quedaron abiertos de una ejecución anterior."""
+        with self._conectar() as db:
+            filas = db.execute("SELECT id FROM recorridos WHERE estado = 'en_curso'").fetchall()
+            if not filas:
+                return 0
+            ahora = _ahora()
+            for fila in filas:
+                db.execute(
+                    "UPDATE recorridos SET estado = 'incompleto', fin = ? WHERE id = ? AND estado = 'en_curso'",
+                    (ahora, fila["id"]),
+                )
+                db.execute(
+                    "INSERT INTO incidencias (recorrido_id, tipo, fecha, detalle) VALUES (?, 'proceso', ?, ?)",
+                    (fila["id"], ahora, motivo),
+                )
+            return len(filas)
 
     def listar_recorridos(self, limite=100):
         with self._conectar() as db:
@@ -328,6 +433,8 @@ class Almacenamiento:
         registro), por si quedan registros en la cola local del robot. Si el id
         ya existe (reenvío desde la cola), no la duplica.
         """
+        if not isinstance(captura, dict):
+            raise ValueError("la captura debe ser un objeto")
         if "detecciones" not in captura and "clase" in captura:
             captura = dict(captura, detecciones=[
                 {k: captura[k] for k in ("clase", "confianza", "caja") if k in captura}
@@ -335,45 +442,81 @@ class Almacenamiento:
         faltan = [c for c in ("id", "recorrido", "fecha", "detecciones") if c not in captura]
         if faltan:
             raise ValueError("faltan campos: %s" % ", ".join(faltan))
+        captura_id = _texto(captura["id"], "id")
+        recorrido_id = _texto(captura["recorrido"], "recorrido")
+        fecha = _fecha_iso(_texto(captura["fecha"], "fecha"))
+        analisis = captura.get("analisis", "listo")
+        if analisis not in ANALISIS_VALIDOS:
+            raise ValueError("análisis no válido: %s" % analisis)
         detecciones = captura["detecciones"]
         if not isinstance(detecciones, list):
             raise ValueError("detecciones debe ser una lista")
-        for d in detecciones:
-            if not all(k in d for k in ("clase", "confianza", "caja")) or len(d["caja"]) != 4:
-                raise ValueError("cada detección necesita clase, confianza y caja [x1, y1, x2, y2]")
+        detecciones = [_normalizar_deteccion(d) for d in detecciones]
 
-        with self._conectar() as db:
-            if db.execute("SELECT 1 FROM capturas WHERE id = ?", (captura["id"],)).fetchone():
-                return False
-            db.execute(
-                "INSERT OR IGNORE INTO recorridos (id, sector_id, estado, inicio) VALUES (?, 1, 'en_curso', ?)",
-                (captura["recorrido"], captura["fecha"]),
-            )
-            modelo = captura.get("modelo")
-            if modelo:
-                db.execute("INSERT OR IGNORE INTO modelos (nombre, version, fecha) VALUES (?, ?, ?)",
-                           (modelo["nombre"], modelo["version"], modelo.get("fecha")))
+        modelo = captura.get("modelo")
+        if modelo is not None:
+            if not isinstance(modelo, dict):
+                raise ValueError("modelo debe ser un objeto")
+            modelo = {"nombre": _texto(modelo.get("nombre"), "modelo.nombre"),
+                      "version": _texto(modelo.get("version"), "modelo.version"),
+                      "fecha": modelo.get("fecha")}
+
+        foto_bytes = None
+        if captura.get("foto_jpeg") is not None:
+            if not isinstance(captura["foto_jpeg"], str):
+                raise ValueError("foto_jpeg debe ser texto base64")
+            try:
+                foto_bytes = base64.b64decode("".join(captura["foto_jpeg"].split()), validate=True)
+            except (binascii.Error, ValueError):
+                raise ValueError("foto_jpeg no es base64 válido")
+            if not foto_bytes:
+                raise ValueError("foto_jpeg está vacío")
+            if len(foto_bytes) > MAX_FOTO_BYTES:
+                raise ValueError("foto_jpeg supera %d bytes" % MAX_FOTO_BYTES)
+
+        ruta_foto = None
+        try:
+            with self._conectar() as db:
+                if db.execute("SELECT 1 FROM capturas WHERE id = ?", (captura_id,)).fetchone():
+                    return False
                 db.execute(
-                    "UPDATE recorridos SET modelo_id = (SELECT id FROM modelos WHERE nombre = ? AND version = ?) "
-                    "WHERE id = ? AND modelo_id IS NULL", (modelo["nombre"], modelo["version"], captura["recorrido"])
+                    "INSERT OR IGNORE INTO recorridos (id, sector_id, estado, inicio) VALUES (?, 1, 'en_curso', ?)",
+                    (recorrido_id, fecha),
                 )
-            foto = None
-            if captura.get("foto_jpeg"):
-                foto = "%s.jpg" % re.sub(r"[^A-Za-z0-9_-]", "", str(captura["id"]))
-                with open(os.path.join(self.fotos_dir, foto), "wb") as f:
-                    f.write(base64.b64decode(captura["foto_jpeg"]))
-            db.execute(
-                "INSERT INTO capturas VALUES (?, ?, ?, ?, ?, ?)",
-                (captura["id"], captura["recorrido"], self._zona_id(db, captura.get("hilera"), captura.get("zona")),
-                 captura["fecha"], foto, captura.get("analisis", "listo")),
-            )
-            for d in detecciones:
-                db.execute("INSERT OR IGNORE INTO clases VALUES (?, ?, 'otro')", (d["clase"], d["clase"]))
+                if modelo:
+                    db.execute("INSERT OR IGNORE INTO modelos (nombre, version, fecha) VALUES (?, ?, ?)",
+                               (modelo["nombre"], modelo["version"], modelo["fecha"]))
+                    db.execute(
+                        "UPDATE recorridos SET modelo_id = (SELECT id FROM modelos WHERE nombre = ? AND version = ?) "
+                        "WHERE id = ? AND modelo_id IS NULL", (modelo["nombre"], modelo["version"], recorrido_id)
+                    )
+                foto = None
+                if foto_bytes is not None:
+                    # Nombre estable derivado del id completo: nunca colisiona al recortar caracteres.
+                    foto = "%s.jpg" % hashlib.sha1(captura_id.encode("utf-8")).hexdigest()
+                    ruta_foto = os.path.join(self.fotos_dir, foto)
+                    temporal = ruta_foto + ".tmp"
+                    with open(temporal, "wb") as f:
+                        f.write(foto_bytes)
+                    os.replace(temporal, ruta_foto)
                 db.execute(
-                    "INSERT INTO detecciones (captura_id, clase, confianza, caja, seguimiento) VALUES (?, ?, ?, ?, ?)",
-                    (captura["id"], d["clase"], float(d["confianza"]), json.dumps([int(v) for v in d["caja"]]),
-                     int(d["seguimiento"]) if d.get("seguimiento") is not None else None),
+                    "INSERT INTO capturas VALUES (?, ?, ?, ?, ?, ?)",
+                    (captura_id, recorrido_id, self._zona_id(db, captura.get("hilera"), captura.get("zona")),
+                     fecha, foto, analisis),
                 )
+                for d in detecciones:
+                    db.execute("INSERT OR IGNORE INTO clases VALUES (?, ?, 'otro')", (d["clase"], d["clase"]))
+                    db.execute(
+                        "INSERT INTO detecciones (captura_id, clase, confianza, caja, seguimiento) VALUES (?, ?, ?, ?, ?)",
+                        (captura_id, d["clase"], d["confianza"], json.dumps(d["caja"]), d["seguimiento"]),
+                    )
+        except Exception:
+            if ruta_foto and os.path.exists(ruta_foto):
+                try:
+                    os.remove(ruta_foto)
+                except OSError:
+                    pass
+            raise
         return True
 
     def _con_detecciones(self, db, capturas):
@@ -519,3 +662,58 @@ class Almacenamiento:
                 "WHERE i.recorrido_id = ? ORDER BY i.fecha", (recorrido_id,)
             ).fetchall()
         return [dict(f) for f in filas]
+
+    # Exportación y respaldo
+
+    def existe_zona(self, zona_id):
+        with self._conectar() as db:
+            return db.execute("SELECT 1 FROM zonas WHERE id = ?", (zona_id,)).fetchone() is not None
+
+    def exportar_csv(self, recorrido_id=None, zona_id=None, dia=None):
+        """Detecciones en CSV (una fila por detección; las capturas sin detecciones también aparecen)."""
+        condiciones, parametros = [], []
+        with self._conectar() as db:
+            if zona_id is not None:
+                condiciones.append("c.zona_id = ?")
+                parametros.append(zona_id)
+            if dia:
+                ids, _ = self._alcance(db, dia=dia)
+                condiciones.append("c.recorrido_id IN (%s)" % _en(ids))
+                parametros.extend(ids)
+            elif recorrido_id:
+                condiciones.append("c.recorrido_id = ?")
+                parametros.append(recorrido_id)
+            donde = ("WHERE " + " AND ".join(condiciones)) if condiciones else ""
+            filas = db.execute(
+                "SELECT c.recorrido_id, c.id AS captura_id, c.fecha, h.numero AS hilera, z.numero AS zona, "
+                "d.clase, cl.nombre, cl.grupo, d.confianza, d.caja, d.seguimiento "
+                "FROM capturas c LEFT JOIN zonas z ON z.id = c.zona_id LEFT JOIN hileras h ON h.id = z.hilera_id "
+                "LEFT JOIN detecciones d ON d.captura_id = c.id LEFT JOIN clases cl ON cl.codigo = d.clase "
+                "%s ORDER BY c.fecha, c.id, d.id" % donde, parametros
+            ).fetchall()
+        salida = io.StringIO(newline="")
+        escritor = csv.writer(salida, lineterminator="\n")
+        escritor.writerow(["recorrido", "captura_id", "fecha", "hilera", "zona", "clase", "nombre", "grupo",
+                           "confianza", "x1", "y1", "x2", "y2", "seguimiento"])
+        for f in filas:
+            caja = json.loads(f["caja"]) if f["caja"] else [None, None, None, None]
+            escritor.writerow([
+                f["recorrido_id"], f["captura_id"], f["fecha"],
+                "" if f["hilera"] is None else f["hilera"], "" if f["zona"] is None else f["zona"],
+                f["clase"] or "", f["nombre"] or "", f["grupo"] or "",
+                "" if f["confianza"] is None else f["confianza"],
+                caja[0], caja[1], caja[2], caja[3],
+                "" if f["seguimiento"] is None else f["seguimiento"],
+            ])
+        return salida.getvalue()
+
+    def respaldo(self, destino):
+        """Copia consistente de SQLite usando la API de backup en línea (segura con la API corriendo)."""
+        origen = sqlite3.connect(self.ruta_db, timeout=10)
+        copia = sqlite3.connect(destino)
+        try:
+            origen.backup(copia)
+        finally:
+            copia.close()
+            origen.close()
+        return destino

@@ -1,4 +1,9 @@
+.sb-map-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .sb-map { display: block; width: 100%; height: auto; }
+@media (max-width: 720px) {
+  /* En pantallas angostas el mapa conserva un ancho legible y se desplaza horizontalmente. */
+  .sb-map-scroll .sb-map { min-width: 640px; }
+}
 .sb-map text { font-family: var(--font-sans); }
 .sb-map .map-sub { font: var(--text-caption); fill: var(--ink-muted); }
 .sb-map .row-label { font: var(--text-label); fill: var(--ink); }

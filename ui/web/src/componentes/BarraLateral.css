@@ -9,11 +9,15 @@
 .sb-nav-item[aria-current="page"] { background: var(--brand); color: var(--on-brand); }
 .sb-nav-item:not([aria-current="page"]):hover { background: var(--sidebar-active); }
 .sb-nav-item:focus-visible { outline: 3px solid var(--select); outline-offset: 2px; }
+.sb-sidebar-foot { margin-top: auto; padding: var(--space-2); font: var(--text-caption); color: var(--on-sidebar-muted); }
+.sb-sidebar-foot a { color: var(--on-sidebar); text-underline-offset: 2px; }
+.sb-sidebar-foot a:focus-visible { outline: 3px solid var(--select); outline-offset: 2px; }
 
 @media (max-width: 720px) {
   .sb-sidebar { width: auto; height: auto; position: static; flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
   .sb-brand { margin: 0; padding: 0; }
   .sb-wordmark { display: none; }
+  .sb-sidebar-foot { display: none; }
   /* Las cuatro secciones siempre a la vista: icono sobre el texto, en partes iguales. */
   .sb-nav { flex: 1; min-width: 0; flex-direction: row; gap: var(--space-1); }
   .sb-nav-item { flex: 1 1 0; min-width: 0; height: 52px; padding: 0; flex-direction: column; justify-content: center; gap: 2px; font: var(--text-caption); }

@@ -94,6 +94,12 @@ SABUESO_MIN=853 SABUESO_MAX=1280 python ml/exportar.py --pesos datos/ml/mejor.pt
 
 Para entregarlo, copia `sabueso.onnx` y `sabueso.onnx.json` a `ml/modelos/`: `scripts/subir_al_robot.sh` los lleva al dock (`~/Workspace/farmbot/datos/modelo/`).
 
+Paridad sobre varias imágenes (empareja cajas por IoU, no por orden, y falla si hay diferencias > 1 px o conteos distintos sobre el umbral):
+
+```bash
+SABUESO_MIN=853 SABUESO_MAX=1280 python ml/verificar_paridad.py --pesos datos/ml/mejor.pt --onnx ml/modelos/sabueso.onnx --imagenes "datos/aerialyield/prep1280/test/*.jpg" --limite 20 --umbral 0.5
+```
+
 Prueba de humo (CPU, ~1 minuto): añade `--maximo 12 --epocas 2 --batch 2 --salida datos/ml_humo` al paso 3.
 
 Pruebas sin hardware (no necesitan datos ni modelo): `python -m pytest tests`.

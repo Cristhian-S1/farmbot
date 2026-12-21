@@ -1,6 +1,7 @@
 import { api } from '../../api/cliente'
 import type { EstadoZona } from '../../api/tipos'
 import { Aviso, Vacio } from '../../componentes/Aviso'
+import AvisoModelo from '../../componentes/AvisoModelo'
 import Encabezado from '../../componentes/Encabezado'
 import Insignia from '../../componentes/Insignia'
 import Kpi from '../../componentes/Kpi'
@@ -10,7 +11,8 @@ import Tarjeta from '../../componentes/Tarjeta'
 import { useConsulta } from '../../hooks/useConsulta'
 import { enlace } from '../../hooks/useRuta'
 import { ESTADOS_RECORRIDO, ORDEN_ESTADOS, esAlerta } from '../../utilidades/estados'
-import { formatoFecha, formatoHoraCorta, plural, sinZona } from '../../utilidades/formato'
+import { formatoFecha, formatoHora24, plural, sinZona } from '../../utilidades/formato'
+import { grupoEvaluado } from '../../utilidades/modelo'
 import { diaDe, nombreDia, seleccionDia } from '../../utilidades/seleccion'
 import { subtitulo, type PropsPagina } from '../contexto'
 import BarraEstados from './BarraEstados'
@@ -37,6 +39,18 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
   const maduros = mapa.datos?.maduros ?? 0
   const sinRecorridos = mapa.datos && !mapa.datos.recorridos.length
   const titulo = dia ? `Resumen del día · ${nombreDia(dia)}` : 'Resumen del recorrido'
+  const malezaEvaluada = grupoEvaluado(estructura, 'maleza')
+  const follajeEvaluada = grupoEvaluado(estructura, 'follaje')
+  const alertasEvaluadas = malezaEvaluada && follajeEvaluada
+  const hayAlertas = conteo.revisar_maleza + conteo.revisar_follaje > 0
+  const notaRevision = alertasEvaluadas || hayAlertas
+    ? `${conteo.revisar_follaje} por follaje · ${conteo.revisar_maleza} por maleza`
+    : 'Solo frutos · maleza y follaje no evaluados'
+  const textoPlural = !actual
+    ? 'Cargando…'
+    : dia
+      ? `${plural(mostrados.length, 'recorrido')}${mostrados.length > 1 ? ' juntos' : ''}`
+      : `Recorrido del ${formatoFecha(actual.inicio)}`
 
   return (
     <main className="sb-main">
@@ -44,6 +58,7 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
         <SelectorRecorrido recorridos={recorridos} dias={dias} valor={recorrido} onCambiar={elegirRecorrido} />
       </Encabezado>
 
+      <AvisoModelo estructura={estructura} />
       {mapa.error && <Aviso>No se pudo consultar la API: {mapa.error}</Aviso>}
 
       {sinRecorridos ? (
@@ -60,13 +75,7 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
               icono="imagen"
               etiqueta="Capturas"
               valor={mapa.datos?.capturas ?? '–'}
-              nota={
-                !actual
-                  ? 'Cargando…'
-                  : dia
-                    ? `${plural(mostrados.length, 'recorrido')} juntos`
-                    : `Recorrido del ${formatoFecha(actual.inicio)}`
-              }
+              nota={textoPlural}
             />
             <Kpi
               icono="zonas"
@@ -78,7 +87,7 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
               icono="danger"
               etiqueta="Zonas por revisar"
               valor={porRevisar.length}
-              nota={`${conteo.revisar_follaje} por follaje · ${conteo.revisar_maleza} por maleza`}
+              nota={notaRevision}
               alerta={porRevisar.length > 0}
             />
             <Kpi
@@ -93,7 +102,11 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
             <div className="sb-col">
               <Tarjeta
                 titulo="Estado del cultivo"
-                extra={<p className="sb-muted">{conteo.sin_alertas} de {zonas.length} zonas sin alertas registradas</p>}
+                extra={
+                  <p className="sb-muted">
+                    {conteo.sin_alertas} de {zonas.length} zonas {alertasEvaluadas ? 'sin alertas registradas' : 'sin alertas de frutos registradas'}
+                  </p>
+                }
               >
                 <BarraEstados conteo={conteo} />
               </Tarjeta>
@@ -128,9 +141,9 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
                     {mostrados.map((r) => (
                       <li key={r.id} className="sb-list-item">
                         <div>
-                          <p className="sb-list-title">
-                            {formatoHoraCorta(r.inicio)}
-                            {r.fin && ` – ${formatoHoraCorta(r.fin)}`}
+                          <p className="sb-list-title sb-num">
+                            {formatoHora24(r.inicio)}
+                            {r.fin && ` – ${formatoHora24(r.fin)}`}
                           </p>
                           <p className="sb-list-sub">
                             {plural(r.capturas, 'captura')} · {plural(r.verdes + r.maduros, 'fruto')}

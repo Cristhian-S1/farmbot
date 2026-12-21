@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { EstadoCamara } from '../../api/tipos'
 import { Vacio } from '../../componentes/Aviso'
 import Insignia from '../../componentes/Insignia'
@@ -7,6 +7,7 @@ import { CAMARA_URL } from '../../config'
 import './EnVivo.css'
 
 const INTERVALO_MS = 1000
+const TIEMPO_ESTADO_MS = 2500
 const CLAVE_SEGUIMIENTO = 'sabueso.envivo.seguimiento'
 
 function leerPreferencia(): boolean {
@@ -17,39 +18,61 @@ function leerPreferencia(): boolean {
   }
 }
 
+interface Props {
+  /** Notifica el estado de la transmisión para el panel de salud del recorrido. */
+  onEstado?: (estado: EstadoCamara | null) => void
+}
+
 /**
  * Video MJPEG de `python3 -m transmision` (puerto 8080 del dock). Con el seguimiento activo,
  * el dock dibuja cada fruto con su número (#1, #2…) y lo mantiene mientras sigue a la vista.
  */
-export default function EnVivo() {
+export default function EnVivo({ onEstado }: Props) {
   const [estado, setEstado] = useState<EstadoCamara | null>(null)
   // Cambia cuando vuelve el video, para que la imagen reabra la transmisión.
   const [conexion, setConexion] = useState(0)
   const [seguimiento, setSeguimiento] = useState(leerPreferencia)
+  const onEstadoRef = useRef(onEstado)
+  onEstadoRef.current = onEstado
 
   useEffect(() => {
     let activo = true
     let habiaVideo = false
-    const consultar = () =>
-      fetch(`${CAMARA_URL}/estado`)
-        .then((r) => r.json() as Promise<EstadoCamara>)
+    let temporizador: number | undefined
+    let control: AbortController | null = null
+
+    const consultar = () => {
+      control = new AbortController()
+      const corte = window.setTimeout(() => control?.abort(), TIEMPO_ESTADO_MS)
+      fetch(`${CAMARA_URL}/estado`, { signal: control.signal })
+        .then((r) => {
+          if (!r.ok) throw new Error('sin transmisión')
+          return r.json() as Promise<EstadoCamara>
+        })
         .then((datos) => {
           if (!activo) return
           if (datos.video && !habiaVideo) setConexion((n) => n + 1)
           habiaVideo = datos.video
           setEstado(datos)
+          onEstadoRef.current?.(datos)
         })
         .catch(() => {
           if (!activo) return
           habiaVideo = false
           setEstado(null)
+          onEstadoRef.current?.(null)
         })
+        .finally(() => {
+          window.clearTimeout(corte)
+          if (activo) temporizador = window.setTimeout(consultar, INTERVALO_MS)
+        })
+    }
 
     consultar()
-    const id = setInterval(consultar, INTERVALO_MS)
     return () => {
       activo = false
-      clearInterval(id)
+      control?.abort()
+      if (temporizador !== undefined) window.clearTimeout(temporizador)
     }
   }, [])
 
@@ -83,7 +106,7 @@ export default function EnVivo() {
       }
       pie={
         conSeguimiento
-          ? 'Cámara frontal del Go2. Cada tomate lleva su número mientras se le sigue y se cuenta una sola vez; el conteo se mantiene hasta «Contar desde cero».'
+          ? 'Cámara frontal del Go2. Cada fruto lleva su número mientras sigue a la vista. El conteo en vivo es independiente del recorrido. El análisis empieza al abrir el video.'
           : 'Cámara frontal del Go2.'
       }
     >
@@ -102,8 +125,10 @@ export default function EnVivo() {
             )}
             {conSeguimiento && s && (
               <>
-                {!s.modelo && s.activo ? (
+                {!s.modelo ? (
                   <span className="sb-muted">El dock no tiene modelo: no se detecta nada.</span>
+                ) : s.error_detector ? (
+                  <span className="sb-muted">El detector falló; revisa la salida del recorrido.</span>
                 ) : (
                   <dl className="sb-envivo-conteo" aria-live="polite">
                     <div><dt>Contados</dt><dd>{s.total}</dd></div>
@@ -111,6 +136,7 @@ export default function EnVivo() {
                     <div><dt>Verdes</dt><dd>{s.conteo.tomate_verde ?? 0}</dd></div>
                     <div><dt>Maduros</dt><dd>{s.conteo.tomate_maduro ?? 0}</dd></div>
                     <div><dt>Análisis</dt><dd>{s.analisis_fps ? `${s.analisis_fps}/s` : '–'}</dd></div>
+                    {s.backend && <div><dt>Backend</dt><dd>{s.backend}</dd></div>}
                   </dl>
                 )}
                 <button type="button" className="sb-link" onClick={reiniciar}>
@@ -123,6 +149,7 @@ export default function EnVivo() {
       ) : (
         <Vacio icono="camara" titulo={estado ? 'La cámara no envía video' : 'Sin transmisión del robot'}>
           En el dock: <code>cd ~/Workspace/farmbot/src && python3 -m transmision</code>
+          <br />Sin robot (demo): <code>python scripts/demo_offline.py</code>
         </Vacio>
       )}
     </Tarjeta>

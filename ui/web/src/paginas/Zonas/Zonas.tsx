@@ -1,5 +1,6 @@
 import { api } from '../../api/cliente'
 import { Aviso, Vacio } from '../../componentes/Aviso'
+import AvisoModelo from '../../componentes/AvisoModelo'
 import Encabezado from '../../componentes/Encabezado'
 import LeyendaEstados from '../../componentes/LeyendaEstados'
 import SelectorRecorrido from '../../componentes/SelectorRecorrido'
@@ -27,6 +28,7 @@ export default function Zonas({ estructura, recorridos, dias, recorrido, elegirR
         <SelectorRecorrido recorridos={recorridos} dias={dias} valor={recorrido} onCambiar={elegirRecorrido} />
       </Encabezado>
 
+      <AvisoModelo estructura={estructura} />
       {mapa.error && <Aviso>No se pudo consultar la API: {mapa.error}</Aviso>}
 
       <div className="sb-row">
@@ -45,7 +47,7 @@ export default function Zonas({ estructura, recorridos, dias, recorrido, elegirR
 
         <aside className="sb-card sb-aside" aria-live="polite">
           {zona ? (
-            <PanelZona key={zona} zona={zona} recorrido={recorrido} onElegirRecorrido={elegirRecorrido} />
+            <PanelZona key={zona} zona={zona} recorrido={recorrido} estructura={estructura} onElegirRecorrido={elegirRecorrido} />
           ) : (
             <Vacio icono="zonas" titulo="Elige una zona">
               Su ficha muestra la foto con las detecciones, los conteos y el historial.

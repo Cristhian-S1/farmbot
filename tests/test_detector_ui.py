@@ -95,6 +95,41 @@ def test_cuda_estricto_no_acepta_una_sesion_de_cpu(monkeypatch, tmp_path):
         Detector(modelo=str(ruta), backend="cuda")
 
 
+def test_detector_acepta_umbral_mas_bajo_para_la_segunda_etapa():
+    sesion = SesionFalsa([[10, 10, 50, 40]], [1], [0.4])
+    detector = Detector(sesion=sesion, clases=CLASES, umbral=0.7)
+    assert detector.detectar(cuadro()) == []
+    dets = detector.detectar(cuadro(), umbral=0.3)
+    assert [d.clase for d in dets] == ["tomate_verde"]
+    assert detector.umbral == 0.7  # el umbral por defecto no se modifica
+
+
+def test_opciones_de_rendimiento_de_ort_se_configuran_por_entorno(monkeypatch):
+    from deteccion.detector import aplicar_opciones_rendimiento
+
+    class Opciones:
+        def __init__(self):
+            self.entradas = {}
+
+        def add_session_config_entry(self, clave, valor):
+            self.entradas[clave] = valor
+
+    monkeypatch.setenv("SABUESO_ORT_INTRA_HILOS", "2")
+    monkeypatch.setenv("SABUESO_ORT_INTER_HILOS", "1")
+    monkeypatch.setenv("SABUESO_ORT_SPINNING", "0")
+    op = Opciones()
+    aplicar_opciones_rendimiento(op)
+    assert (op.intra_op_num_threads, op.inter_op_num_threads) == (2, 1)
+    assert op.entradas == {"session.intra_op.allow_spinning": "0"}
+
+    for clave in ("SABUESO_ORT_INTRA_HILOS", "SABUESO_ORT_INTER_HILOS", "SABUESO_ORT_SPINNING"):
+        monkeypatch.delenv(clave, raising=False)
+    op2 = Opciones()
+    aplicar_opciones_rendimiento(op2)
+    assert not hasattr(op2, "intra_op_num_threads")
+    assert op2.entradas == {}
+
+
 def test_detector_sin_propuestas_no_oculta_otros_errores():
     class SesionConError:
         mensaje = (

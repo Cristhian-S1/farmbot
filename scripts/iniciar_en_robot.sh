@@ -43,6 +43,8 @@ detener() {
   local python_farmbot='[W]orkspace/farmbot/\.venv(-gpu(-candidato\.[[:alnum:]]+)?)?/bin/python'
   pkill -f "$python_farmbot app\.py\$" || true
   pkill -f "$python_farmbot -m transmision\$" || true
+  # Si la parada ordenada no alcanzó (API caída), no dejar un recorrido huérfano escribiendo.
+  pkill -f "$python_farmbot -m recorrido" || true
   sleep 1
 }
 

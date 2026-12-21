@@ -18,6 +18,8 @@ export interface Estructura {
     hileras: { numero: number; zonas: { id: number; numero: number }[] }[]
   }
   clases: Clase[]
+  /** Clases que el modelo desplegado realmente evalúa; el resto se muestra como "No evaluado". */
+  clases_evaluadas?: string[]
 }
 
 export interface Recorrido {
@@ -131,12 +133,17 @@ export interface RenglonHistorial extends ResumenZona {
 export interface EstadoControl {
   corriendo: boolean
   recorrido: string | null
+  hilera: number | string | null
+  zona: number | string | null
   salida: string[]
 }
 
 export interface EstadoSeguimiento {
   activo: boolean
   modelo: boolean
+  backend?: string
+  proveedores?: string[]
+  error_detector?: boolean
   analisis_fps: number
   a_la_vista: number
   total: number

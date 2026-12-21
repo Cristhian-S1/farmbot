@@ -35,10 +35,30 @@ ROI_SIN_PROPUESTAS = re.compile(
 )
 
 
+def aplicar_opciones_rendimiento(opciones):
+    """Ajustes opcionales de CPU para ONNX Runtime (SABUESO_ORT_*); sin variables no cambia nada."""
+    for variable, atributo in (("SABUESO_ORT_INTRA_HILOS", "intra_op_num_threads"),
+                               ("SABUESO_ORT_INTER_HILOS", "inter_op_num_threads")):
+        valor = os.environ.get(variable)
+        if not valor:
+            continue
+        try:
+            hilos = int(valor)
+        except ValueError:
+            continue
+        if hilos > 0:
+            setattr(opciones, atributo, hilos)
+    spinning = os.environ.get("SABUESO_ORT_SPINNING")
+    if spinning is not None and spinning.strip() != "":
+        apagado = spinning.strip().lower() in ("0", "false", "no")
+        opciones.add_session_config_entry("session.intra_op.allow_spinning", "0" if apagado else "1")
+
+
 def crear_sesion(ruta, backend, perfil=None):
     import onnxruntime
 
     opciones = onnxruntime.SessionOptions()
+    aplicar_opciones_rendimiento(opciones)
     if perfil is not None:
         opciones.enable_profiling = True
         opciones.profile_file_prefix = perfil
@@ -103,10 +123,15 @@ class Detector:
     def terminar_perfil(self):
         return self._sesion.end_profiling()
 
-    def detectar(self, cuadro):
-        """Devuelve una lista de Deteccion para un cuadro BGR."""
+    def detectar(self, cuadro, umbral=None):
+        """Devuelve una lista de Deteccion para un cuadro BGR.
+
+        `umbral` permite bajar el corte para la segunda etapa del rastreador sin cambiar
+        el umbral por defecto del detector.
+        """
         if self._sesion is None:
             return []
+        limite = self.umbral if umbral is None else umbral
         rgb = cv2.cvtColor(cuadro, cv2.COLOR_BGR2RGB)
         entrada = np.ascontiguousarray(rgb.transpose(2, 0, 1), dtype=np.float32) / 255.0
         try:
@@ -118,7 +143,7 @@ class Detector:
         alto, ancho = cuadro.shape[:2]
         salida = []
         for c, e, p in zip(cajas, etiquetas, puntajes):
-            if p < self.umbral:
+            if p < limite:
                 continue
             x1, y1 = max(int(round(c[0])), 0), max(int(round(c[1])), 0)
             x2, y2 = min(int(round(c[2])), ancho), min(int(round(c[3])), alto)
