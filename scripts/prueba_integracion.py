@@ -128,7 +128,13 @@ def main():
     en_cola = len(os.listdir(pendientes))
 
     # B2. Se inicia la API y se envía el resto; el primer envío vacía la cola
-    entorno = dict(os.environ, SABUESO_UI_DATOS=datos_api, SABUESO_UI_PUERTO=str(PUERTO), SABUESO_UI_HOST="127.0.0.1")
+    # El invernadero de prueba es de 3 hileras x 4 zonas, aunque ui/api/estructura.json describa el real.
+    estructura = os.path.join(SALIDA, "estructura.json")
+    with open(estructura, "w") as f:
+        json.dump({"sector": "Invernadero A", "predio": "Pampa Concordia", "hileras": 3, "zonas_por_hilera": 4,
+                   "clases_evaluadas": CLASES}, f)
+    entorno = dict(os.environ, SABUESO_UI_DATOS=datos_api, SABUESO_UI_PUERTO=str(PUERTO), SABUESO_UI_HOST="127.0.0.1",
+                   SABUESO_ESTRUCTURA=estructura)
     api = subprocess.Popen([sys.executable, os.path.join(RAIZ, "ui", "api", "app.py")], env=entorno,
                            stdout=open(os.path.join(SALIDA, "api.log"), "w"), stderr=subprocess.STDOUT)
     if not esperar_api():
