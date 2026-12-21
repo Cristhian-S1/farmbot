@@ -1,7 +1,6 @@
 import { api } from '../../api/cliente'
 import type { EstadoZona } from '../../api/tipos'
 import { Aviso, Vacio } from '../../componentes/Aviso'
-import AvisoModelo from '../../componentes/AvisoModelo'
 import Encabezado from '../../componentes/Encabezado'
 import Insignia from '../../componentes/Insignia'
 import Kpi from '../../componentes/Kpi'
@@ -10,13 +9,12 @@ import SelectorRecorrido from '../../componentes/SelectorRecorrido'
 import Tarjeta from '../../componentes/Tarjeta'
 import { useConsulta } from '../../hooks/useConsulta'
 import { enlace } from '../../hooks/useRuta'
-import { ESTADOS_RECORRIDO, ORDEN_ESTADOS, esAlerta } from '../../utilidades/estados'
+import { ESTADOS_RECORRIDO, ORDEN_ESTADOS } from '../../utilidades/estados'
 import { formatoFecha, formatoHora24, plural, sinZona } from '../../utilidades/formato'
-import { grupoEvaluado } from '../../utilidades/modelo'
 import { diaDe, nombreDia, seleccionDia } from '../../utilidades/seleccion'
 import { subtitulo, type PropsPagina } from '../contexto'
 import BarraEstados from './BarraEstados'
-import ZonasPorRevisar from './ZonasPorRevisar'
+import ZonasConFrutos, { MAX_ZONAS } from './ZonasConFrutos'
 
 const INTERVALO_MS = 5000
 
@@ -31,7 +29,7 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
   const mostrados = recorridos.filter((r) => mapa.datos?.recorridos.includes(r.id))
   const actual = mostrados[0]
   const conteo = Object.fromEntries(ORDEN_ESTADOS.map((e) => [e, zonas.filter((z) => z.estado === e).length])) as Record<EstadoZona, number>
-  const porRevisar = zonas.filter((z) => esAlerta(z.estado))
+  const conFrutos = zonas.filter((z) => z.verdes + z.maduros > 0)
   const observadas = zonas.length - conteo.sin_datos
   const hileras = new Set(zonas.map((z) => z.hilera)).size
   // Frutos distintos de todo lo mostrado (también los de capturas sin zona): cada fruto seguido cuenta una vez.
@@ -39,13 +37,6 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
   const maduros = mapa.datos?.maduros ?? 0
   const sinRecorridos = mapa.datos && !mapa.datos.recorridos.length
   const titulo = dia ? `Resumen del día · ${nombreDia(dia)}` : 'Resumen del recorrido'
-  const malezaEvaluada = grupoEvaluado(estructura, 'maleza')
-  const follajeEvaluada = grupoEvaluado(estructura, 'follaje')
-  const alertasEvaluadas = malezaEvaluada && follajeEvaluada
-  const hayAlertas = conteo.revisar_maleza + conteo.revisar_follaje > 0
-  const notaRevision = alertasEvaluadas || hayAlertas
-    ? `${conteo.revisar_follaje} por follaje · ${conteo.revisar_maleza} por maleza`
-    : 'Solo frutos · maleza y follaje no evaluados'
   const textoPlural = !actual
     ? 'Cargando…'
     : dia
@@ -58,7 +49,6 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
         <SelectorRecorrido recorridos={recorridos} dias={dias} valor={recorrido} onCambiar={elegirRecorrido} />
       </Encabezado>
 
-      <AvisoModelo estructura={estructura} />
       {mapa.error && <Aviso>No se pudo consultar la API: {mapa.error}</Aviso>}
 
       {sinRecorridos ? (
@@ -84,11 +74,10 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
               nota={`de ${zonas.length} zonas · ${plural(hileras, 'hilera')}`}
             />
             <Kpi
-              icono="danger"
-              etiqueta="Zonas por revisar"
-              valor={porRevisar.length}
-              nota={notaRevision}
-              alerta={porRevisar.length > 0}
+              icono="ok"
+              etiqueta="Zonas con frutos"
+              valor={conFrutos.length}
+              nota={`de ${plural(observadas, 'zona observada', 'zonas observadas')}`}
             />
             <Kpi
               icono="fruto"
@@ -104,7 +93,7 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
                 titulo="Estado del cultivo"
                 extra={
                   <p className="sb-muted">
-                    {conteo.sin_alertas} de {zonas.length} zonas {alertasEvaluadas ? 'sin alertas registradas' : 'sin alertas de frutos registradas'}
+                    {conteo.observada} de {zonas.length} zonas observadas
                   </p>
                 }
               >
@@ -112,18 +101,18 @@ export default function Inicio({ estructura, recorridos, dias, recorrido, elegir
               </Tarjeta>
 
               <Tarjeta
-                titulo="Zonas por revisar"
-                extra={<p className="sb-muted">De la más urgente a la menos</p>}
+                titulo="Zonas con frutos"
+                extra={<p className="sb-muted">{conFrutos.length > MAX_ZONAS ? `Las ${MAX_ZONAS} con más frutos de ${conFrutos.length}` : 'De más a menos frutos'}</p>}
                 pie={
                   mapa.datos?.capturas_sin_zona
                     ? `${sinZona(mapa.datos.capturas_sin_zona)} y no se cuentan en el mapa.`
-                    : 'Sin datos no significa sin problemas: revisa también las zonas no observadas.'
+                    : 'Sin datos significa que el robot no pasó por esa zona en este recorrido.'
                 }
               >
-                {porRevisar.length ? (
-                  <ZonasPorRevisar zonas={porRevisar} capturas={conHallazgos.datos ?? []} />
+                {conFrutos.length ? (
+                  <ZonasConFrutos zonas={conFrutos} capturas={conHallazgos.datos ?? []} />
                 ) : (
-                  <Vacio icono="ok" titulo="No hay zonas con alertas registradas">
+                  <Vacio icono="ok" titulo="Todavía no hay frutos contados">
                     {observadas < zonas.length && `${zonas.length - observadas} zonas no tienen datos en este recorrido.`}
                   </Vacio>
                 )}

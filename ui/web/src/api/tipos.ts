@@ -1,6 +1,6 @@
 // Respuestas de la API Flask (ver ui/api/app.py y ui/api/almacenamiento.py).
 
-export type EstadoZona = 'sin_datos' | 'pendiente' | 'revisar_maleza' | 'revisar_follaje' | 'sin_alertas'
+export type EstadoZona = 'sin_datos' | 'pendiente' | 'observada'
 export type EstadoRecorrido = 'en_curso' | 'completado' | 'incompleto' | 'cancelado'
 export type GrupoClase = 'fruto' | 'maleza' | 'follaje' | 'otro'
 
@@ -18,8 +18,6 @@ export interface Estructura {
     hileras: { numero: number; zonas: { id: number; numero: number }[] }[]
   }
   clases: Clase[]
-  /** Clases que el modelo desplegado realmente evalúa; el resto se muestra como "No evaluado". */
-  clases_evaluadas?: string[]
 }
 
 export interface Recorrido {
@@ -33,9 +31,6 @@ export interface Recorrido {
   capturas: number
   zonas: number
   sin_zona: number
-  alertas: number
-  zonas_maleza: number
-  zonas_follaje: number
   /** Frutos distintos: cada número de seguimiento cuenta una vez. */
   verdes: number
   maduros: number
@@ -50,8 +45,6 @@ export interface Dia {
   en_curso: number
   capturas: number
   zonas: number
-  zonas_maleza: number
-  zonas_follaje: number
   verdes: number
   maduros: number
 }
@@ -62,8 +55,6 @@ export interface ResumenZona {
   sin_foto: number
   verdes: number
   maduros: number
-  maleza: number
-  follaje: number
   ultima_captura: string | null
 }
 
@@ -108,7 +99,7 @@ export interface Captura {
   detecciones: Deteccion[]
 }
 
-type RecorridoFicha = Omit<Recorrido, 'capturas' | 'zonas' | 'sin_zona' | 'alertas' | 'zonas_maleza' | 'zonas_follaje' | 'verdes' | 'maduros'>
+type RecorridoFicha = Omit<Recorrido, 'capturas' | 'zonas' | 'sin_zona' | 'verdes' | 'maduros'>
 
 export interface Ficha {
   id: number

@@ -37,7 +37,7 @@ export default function HistorialZona({ zona, recorrido, onElegirRecorrido }: Pr
               </p>
               <p className="sb-list-sub">
                 {h.capturas
-                  ? `${plural(h.capturas, 'captura')} · ${h.maleza} maleza · ${h.follaje} follaje · ${h.verdes + h.maduros} frutos`
+                  ? `${plural(h.capturas, 'captura')} · ${plural(h.verdes + h.maduros, 'fruto')}`
                   : 'El recorrido no registró esta zona'}
               </p>
             </div>

@@ -3,7 +3,7 @@
 No toca `ui/datos` por defecto: escribe en `datos/demo_web` (ignorada por Git). Genera dos
 recorridos completos (ayer y hoy) sobre todas las hileras y zonas de `estructura.json`, con
 una captura por zona y detecciones únicamente de frutos (`tomate_verde` y `tomate_maduro`).
-No crea alertas de maleza ni de follaje porque el modelo entregado no evalúa esos grupos.
+Solo hay frutos: el huerto no tiene maleza ni deterioro del follaje.
 
 Uso:
     python scripts/cargar_demo.py [--datos datos/demo_web] [--sin-modelo] [--limpiar]

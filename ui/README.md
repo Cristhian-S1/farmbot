@@ -1,6 +1,6 @@
 # ui
 
-Web del cliente: inicia y detiene el recorrido del robot, recibe sus capturas (foto con detecciones de frutos, maleza y follaje) y permite consultarlas en un mapa de hileras y zonas, una ficha por zona y un historial.
+Web del cliente: inicia y detiene el recorrido del robot, recibe sus capturas (foto con las detecciones de frutos) y permite consultarlas en un mapa de hileras y zonas, una ficha por zona y un historial.
 
 La interfaz sigue el estilo de Centinela (la plataforma del dron), para que las dos se vean como una misma familia.
 
@@ -35,9 +35,7 @@ Para el recorrido elegido gana la primera regla que se cumple:
 
 1. Sin capturas en la zona: **Sin datos**.
 2. Alguna captura con análisis pendiente: **Análisis pendiente**.
-3. Detecciones del grupo maleza: **Revisar maleza**.
-4. Detecciones del grupo follaje: **Revisar follaje**.
-5. Lo demás (solo frutos o nada): **Sin alertas registradas**.
+3. Lo demás (con frutos o sin nada): **Observada**.
 
 El robot envía una captura cada `CAPTURA_ZONA_S` segundos aunque no detecte nada, para que una zona observada no aparezca como "Sin datos".
 
@@ -113,7 +111,7 @@ El recorrido se lanza con el `.venv` del repositorio (`../.venv` junto a `src/`)
 | `GET /api/recorridos/actual` | Si hay un recorrido corriendo y las últimas líneas de su salida |
 | `POST /api/recorridos/actual/detener` | Detiene el recorrido |
 | `POST /api/recorridos/actual/zona` | Cambia la zona activa del recorrido en curso: `{"hilera": 2, "zona": 3}` (se aplica sin reiniciar) |
-| `GET /api/recorridos` | Recorridos con sus totales y zonas por revisar (`zonas_maleza`, `zonas_follaje`), del más reciente al más antiguo |
+| `GET /api/recorridos` | Recorridos con sus totales de capturas, zonas y frutos, del más reciente al más antiguo |
 | `GET /api/exportar.csv` | Detecciones en CSV de todo o de `?recorrido=` / `?dia=` |
 | `GET /api/zonas/<id>/exportar.csv` | Detecciones en CSV de una zona (mismos filtros) |
 | `GET /api/respaldo` | Copia consistente de la base SQLite (`sqlite3.backup`) |
@@ -135,7 +133,7 @@ Captura que envía el robot:
   "zona": "3",
   "modelo": {"nombre": "sin_modelo", "version": "0"},
   "detecciones": [
-    {"clase": "maleza", "confianza": 0.91, "caja": [120, 340, 260, 470]}
+    {"clase": "tomate_verde", "confianza": 0.91, "caja": [120, 340, 260, 470]}
   ],
   "foto_jpeg": "<JPEG en base64, sin cajas dibujadas>"
 }
@@ -147,4 +145,4 @@ La API valida la captura antes de guardar (fecha ISO, confianza 0–1, caja orde
 
 En `main()` la API marca como incompletos los recorridos que quedaron `en_curso` tras un reinicio. Si `waitress` está instalado (está en `requirements.txt`; en el dock sin internet se usa el servidor de Flask), se sirve con waitress multihilo; `waitress>=2.1.2,<3` es la rama compatible con Python 3.8. Para demo/offline, `SABUESO_DEMO_IMAGEN` (o `SABUESO_DEMO_VIDEO`) y `SABUESO_DEMO_DURACION` hacen que `POST /api/recorridos` lance el recorrido sobre esa fuente simulada.
 
-Clases: `tomate_verde`, `tomate_maduro` (grupo fruto), `maleza`, `follaje_mancha`, `follaje_decoloracion`, `follaje_marchitez` (grupo follaje). Una clase desconocida se guarda en el grupo "otro".
+Clases: `tomate_verde` y `tomate_maduro` (grupo fruto). El catálogo conserva `maleza` y `follaje_*` por compatibilidad con registros antiguos, pero la web no los muestra: el huerto no tiene maleza ni deterioro del follaje. Una clase desconocida se guarda en el grupo "otro".

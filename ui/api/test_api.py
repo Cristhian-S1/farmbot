@@ -71,46 +71,42 @@ class PruebasCapturas(BaseApi):
 class PruebasMapa(BaseApi):
     def test_estados_de_las_zonas(self):
         self.cliente.post("/api/capturas", json=captura("1", 1, 1))
-        self.cliente.post("/api/capturas", json=captura("2", 1, 2, ["maleza", "tomate_verde"]))
-        self.cliente.post("/api/capturas", json=captura("3", 1, 3, ["follaje_mancha"]))
-        self.cliente.post("/api/capturas", json=captura("4", 2, 1, ["maleza", "follaje_marchitez"]))
-        self.cliente.post("/api/capturas", json=captura("5", None, None, ["maleza"]))
+        self.cliente.post("/api/capturas", json=captura("2", 1, 2, ["tomate_verde", "tomate_maduro"]))
+        self.cliente.post("/api/capturas", json=dict(captura("3", 1, 3), analisis="pendiente"))
+        self.cliente.post("/api/capturas", json=captura("4", None, None, ["tomate_verde"]))
         mapa = self.cliente.get("/api/mapa").get_json()
         self.assertEqual(mapa["recorrido"], "R1")
-        self.assertEqual(self.zona(mapa, 1, 1)["estado"], "sin_alertas")
-        self.assertEqual(self.zona(mapa, 1, 2)["estado"], "revisar_maleza")
-        self.assertEqual(self.zona(mapa, 1, 2)["verdes"], 1)
-        self.assertEqual(self.zona(mapa, 1, 3)["estado"], "revisar_follaje")
-        self.assertEqual(self.zona(mapa, 2, 1)["estado"], "revisar_maleza")
-        self.assertEqual(self.zona(mapa, 2, 1)["follaje"], 1)
-        self.assertEqual(self.zona(mapa, 2, 2)["estado"], "sin_datos")
+        self.assertEqual(self.zona(mapa, 1, 1)["estado"], "observada")
+        self.assertEqual(self.zona(mapa, 1, 2)["estado"], "observada")
+        self.assertEqual((self.zona(mapa, 1, 2)["verdes"], self.zona(mapa, 1, 2)["maduros"]), (1, 1))
+        self.assertEqual(self.zona(mapa, 1, 3)["estado"], "pendiente")
+        self.assertEqual(self.zona(mapa, 2, 1)["estado"], "sin_datos")
         self.assertEqual(mapa["capturas_sin_zona"], 1)
 
-    def test_recorridos_cuentan_zonas_como_el_mapa(self):
-        self.cliente.post("/api/capturas", json=captura("1", 1, 1, ["maleza", "follaje_mancha"]))
-        self.cliente.post("/api/capturas", json=captura("2", 1, 1, ["maleza"]))
-        self.cliente.post("/api/capturas", json=captura("3", 1, 2, ["follaje_mancha"]))
-        self.cliente.post("/api/capturas", json=dict(captura("4", 1, 3, ["maleza"]), analisis="pendiente"))
-        self.cliente.post("/api/capturas", json=captura("5", None, None, ["maleza"]))
-        self.cliente.post("/api/capturas", json=captura("6", 2, 1, ["follaje_mancha"], recorrido="R2"))
+    def test_recorridos_cuentan_sus_zonas_y_capturas(self):
+        self.cliente.post("/api/capturas", json=captura("1", 1, 1, ["tomate_verde"]))
+        self.cliente.post("/api/capturas", json=captura("2", 1, 1, ["tomate_verde"]))
+        self.cliente.post("/api/capturas", json=captura("3", 1, 2))
+        self.cliente.post("/api/capturas", json=captura("4", None, None))
+        self.cliente.post("/api/capturas", json=captura("5", 2, 1, recorrido="R2"))
         recorridos = {r["id"]: r for r in self.cliente.get("/api/recorridos").get_json()}
-        self.assertEqual(recorridos["R1"]["zonas_maleza"], 1)
-        self.assertEqual(recorridos["R1"]["zonas_follaje"], 1)
-        self.assertEqual(recorridos["R2"]["zonas_maleza"], 0)
-        self.assertEqual(recorridos["R2"]["zonas_follaje"], 1)
+        self.assertEqual((recorridos["R1"]["capturas"], recorridos["R1"]["zonas"], recorridos["R1"]["sin_zona"]), (4, 2, 1))
+        self.assertEqual((recorridos["R2"]["capturas"], recorridos["R2"]["zonas"]), (1, 1))
+        for campo in ("alertas", "zonas_maleza", "zonas_follaje"):
+            self.assertNotIn(campo, recorridos["R1"])
 
     def test_ficha_e_historial(self):
-        self.cliente.post("/api/capturas", json=captura("1", 1, 1, ["maleza"], recorrido="R1"))
+        self.cliente.post("/api/capturas", json=captura("1", 1, 1, ["tomate_verde"], recorrido="R1"))
         self.cliente.post("/api/capturas", json=captura("2", 1, 2, [], recorrido="R2", fecha="2026-11-05T10:00:00"))
         zona_id = self.zona(self.cliente.get("/api/mapa?recorrido=R1").get_json(), 1, 1)["id"]
 
         ficha = self.cliente.get("/api/zonas/%d?recorrido=R1" % zona_id).get_json()
-        self.assertEqual(ficha["estado"], "revisar_maleza")
+        self.assertEqual(ficha["estado"], "observada")
         self.assertEqual(ficha["capturas"][0]["detecciones"][0]["caja"], [1, 2, 3, 4])
 
         historial = self.cliente.get("/api/zonas/%d/historial" % zona_id).get_json()
         self.assertEqual([(h["recorrido"], h["estado"]) for h in historial],
-                         [("R2", "sin_datos"), ("R1", "revisar_maleza")])
+                         [("R2", "sin_datos"), ("R1", "observada")])
         self.assertEqual(self.cliente.get("/api/zonas/999").status_code, 404)
 
     def test_un_fruto_seguido_cuenta_una_vez(self):
@@ -137,14 +133,14 @@ class PruebasMapa(BaseApi):
 
         # Dos recorridos el 4 con el mismo número de seguimiento (cada uno cuenta su fruto) y uno el 5.
         fruto("a", "R1", 1, 1, 1, "2026-11-04T09:00:00")
-        fruto("b", "R2", 1, 2, 1, "2026-11-04T15:00:00", ("tomate_verde", "maleza"))
+        fruto("b", "R2", 1, 2, 1, "2026-11-04T15:00:00", ("tomate_verde", "tomate_maduro"))
         fruto("c", "R3", 2, 1, 1, "2026-11-05T09:00:00")
         mapa = self.cliente.get("/api/mapa?dia=2026-11-04").get_json()
         self.assertEqual(sorted(mapa["recorridos"]), ["R1", "R2"])
         self.assertIsNone(mapa["recorrido"])
         self.assertEqual(mapa["verdes"], 2)
-        self.assertEqual(self.zona(mapa, 1, 1)["estado"], "sin_alertas")
-        self.assertEqual(self.zona(mapa, 1, 2)["estado"], "revisar_maleza")
+        self.assertEqual(self.zona(mapa, 1, 1)["estado"], "observada")
+        self.assertEqual(self.zona(mapa, 1, 2)["estado"], "observada")
         self.assertEqual(self.zona(mapa, 2, 1)["estado"], "sin_datos")
 
         ultimo = self.cliente.get("/api/mapa?dia=ultimo").get_json()
@@ -154,12 +150,12 @@ class PruebasMapa(BaseApi):
 
         zona_id = self.zona(mapa, 1, 2)["id"]
         ficha = self.cliente.get("/api/zonas/%d?dia=2026-11-04" % zona_id).get_json()
-        self.assertEqual((ficha["estado"], ficha["dia"], len(ficha["recorridos"])), ("revisar_maleza", "2026-11-04", 2))
+        self.assertEqual((ficha["estado"], ficha["dia"], len(ficha["recorridos"])), ("observada", "2026-11-04", 2))
         self.assertEqual(ficha["recorrido"]["id"], "R2")
 
         dias = self.cliente.get("/api/dias").get_json()
-        self.assertEqual([(d["dia"], d["recorridos"], d["verdes"], d["zonas_maleza"]) for d in dias],
-                         [("2026-11-05", 1, 1, 0), ("2026-11-04", 2, 2, 1)])
+        self.assertEqual([(d["dia"], d["recorridos"], d["verdes"], d["zonas"]) for d in dias],
+                         [("2026-11-05", 1, 1, 1), ("2026-11-04", 2, 2, 2)])
         self.assertEqual(self.cliente.get("/api/mapa?dia=ayer").status_code, 400)
 
     def test_base_anterior_recibe_la_columna_de_seguimiento(self):

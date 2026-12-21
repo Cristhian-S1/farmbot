@@ -21,6 +21,8 @@
 .sb-chart-total + .sb-chart-seg { border-top-left-radius: 4px; border-top-right-radius: 4px; }
 .sb-chart-seg--danger { background: var(--status-danger); background-clip: padding-box; }
 .sb-chart-seg--danger:not(:last-child) { border-bottom: 2px solid transparent; }
+.sb-chart-seg--ok { background: var(--status-ok); background-clip: padding-box; }
+.sb-chart-seg--ok:not(:last-child) { border-bottom: 2px solid transparent; }
 .sb-chart-seg--warn { background: var(--status-warn-fill); border: 1.5px solid var(--status-warn); border-bottom: 0; }
 
 .sb-chart-x { display: flex; flex-direction: column; align-items: center; padding: var(--space-2) var(--space-1) var(--space-1); font: var(--text-caption); color: var(--ink-muted); white-space: nowrap; }
@@ -38,6 +40,7 @@
 .sb-chart-tip dd { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .sb-swatch--barra-warn { background: var(--status-warn-fill); border-color: var(--status-warn); }
+.sb-swatch--barra-ok { background: var(--status-ok); border-color: var(--status-ok); }
 .sb-swatch--barra-danger { background: var(--status-danger); border-color: var(--status-danger); }
 
 /* La tabla de abajo tiene los mismos valores: en una pantalla angosta el recuadro no cabe junto a la columna. */

@@ -36,7 +36,7 @@ def test_yaw_de_un_cuaternion_en_z():
 
 
 def test_a_cuerpo_sigue_la_posicion_y_el_giro_del_robot():
-    # Robot en (1, 2) mirando a +y (90°), a 0,31 m del suelo: una pared en (1, 3,2) y a 0,4 m del suelo
+    # Robot en (1, 2) mirando a +y (90°): una pared en (1, 3,2) y a 0,4 m del suelo
     # queda 1,2 m al frente del centro y a esa altura.
     nube = np.array([(1.0, 3.2, 0.4)], dtype=np.float32)
     x, y, z = a_cuerpo(nube, (1.0, 2.0, 0.31), np.pi / 2)[0]
@@ -44,3 +44,9 @@ def test_a_cuerpo_sigue_la_posicion_y_el_giro_del_robot():
     # un objeto a la izquierda del robot (hacia -x en odom) queda en +y del robot
     izq = a_cuerpo(np.array([(0.0, 2.0, 0.4)], dtype=np.float32), (1.0, 2.0, 0.31), np.pi / 2)[0]
     assert abs(izq[1] - 1.0) < 1e-5
+
+
+def test_agachado_el_suelo_sigue_en_cero():
+    # Con el cuerpo a 5 cm del suelo, un punto del piso (z = 0) no es un obstáculo.
+    suelo = np.array([(1.5, 0.0, 0.0)] * 20, dtype=np.float32)
+    assert distancia_frontal(a_cuerpo(suelo, (0.0, 0.0, 0.054), 0.0)) is None

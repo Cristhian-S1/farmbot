@@ -33,8 +33,7 @@ def test_demo_genera_recorridos_completos_solo_de_frutos(tmp_path):
     for dia in dias:
         mapa = alm.mapa(dia=dia["dia"])
         assert len(mapa["zonas"]) == total_zonas
-        assert all(z["estado"] == "sin_alertas" for z in mapa["zonas"])
-        assert all(z["maleza"] == 0 and z["follaje"] == 0 for z in mapa["zonas"])
+        assert all(z["estado"] == "observada" for z in mapa["zonas"])
     # Todas las capturas tienen foto, las fotos existen y solo hay detecciones de frutos.
     capturas = alm.listar_capturas(limite=total_zonas * 2)
     assert len(capturas) == total_zonas * 2

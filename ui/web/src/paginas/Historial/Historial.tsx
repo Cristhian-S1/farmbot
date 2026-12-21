@@ -27,9 +27,9 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
       <Encabezado titulo="Historial" sub="Recorridos del robot, del más reciente al más antiguo" />
       {recorridos.length > 0 && (
         <Tarjeta
-          titulo="Zonas por revisar en cada recorrido"
+          titulo="Frutos contados en cada recorrido"
           extra={<LeyendaGrafico />}
-          pie="Cada zona cuenta una vez, con el mismo estado que tiene en el mapa. Pocas zonas por revisar no significa sin problemas si el recorrido no observó todas."
+          pie="Cada fruto seguido cuenta una vez dentro de su recorrido. Un recorrido que observó menos zonas cuenta menos frutos."
         >
           <GraficoRecorridos recorridos={recorridos} totalZonas={totalZonas} />
         </Tarjeta>
@@ -48,8 +48,6 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                   <th className="num">Recorridos</th>
                   <th className="num">Capturas</th>
                   <th className="num">Zonas</th>
-                  <th className="num">Maleza</th>
-                  <th className="num">Follaje</th>
                   <th className="num">Frutos</th>
                   <th className="sb-tabla-accion"><span className="sb-sr-only">Acciones</span></th>
                 </tr>
@@ -64,8 +62,6 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                     <td className="num">{d.recorridos}</td>
                     <td className="num">{d.capturas}</td>
                     <td className="num">{d.zonas}</td>
-                    <td className="num">{d.zonas_maleza}</td>
-                    <td className="num">{d.zonas_follaje}</td>
                     <td className="num">{d.verdes + d.maduros}</td>
                     <td className="sb-tabla-accion">
                       <button type="button" className="sb-link" onClick={() => verDia(d.dia)}>
@@ -82,7 +78,7 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
       <Tarjeta
         titulo="Recorridos"
         extra={<a className="sb-link" href="/api/exportar.csv" download>Exportar todo (CSV)</a>}
-        pie={recorridos.length ? `Mostrando ${plural(recorridos.length, 'recorrido')}. "Maleza" y "Follaje" cuentan zonas por revisar; "Hallazgos" cuenta detecciones de ambos grupos; "Frutos", frutos distintos.` : undefined}
+        pie={recorridos.length ? `Mostrando ${plural(recorridos.length, 'recorrido')}. "Frutos" cuenta frutos distintos.` : undefined}
       >
         {!recorridos.length ? (
           <Vacio icono="recorrido" titulo="Todavía no hay recorridos" />
@@ -96,9 +92,6 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                   <th>Estado</th>
                   <th className="num">Capturas</th>
                   <th className="num">Zonas</th>
-                  <th className="num">Maleza</th>
-                  <th className="num">Follaje</th>
-                  <th className="num">Hallazgos</th>
                   <th className="num">Frutos</th>
                   <th className="num">Sin zona</th>
                   <th>Modelo</th>
@@ -113,9 +106,6 @@ export default function Historial({ estructura, recorridos, dias, recorrido, ele
                     <td><Insignia {...ESTADOS_RECORRIDO[r.estado]} /></td>
                     <td className="num">{r.capturas}</td>
                     <td className="num">{r.zonas}</td>
-                    <td className="num">{r.zonas_maleza}</td>
-                    <td className="num">{r.zonas_follaje}</td>
-                    <td className="num">{r.alertas}</td>
                     <td className="num">{r.verdes + r.maduros}</td>
                     <td className="num">{r.sin_zona}</td>
                     <td>{r.modelo ? `${r.modelo} ${r.modelo_version}` : 'Sin registrar'}</td>

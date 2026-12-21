@@ -11,7 +11,6 @@ AVISO_M = float(os.environ.get("SABUESO_OBSTACULO_AVISO", "1.5"))
 CRITICO_M = float(os.environ.get("SABUESO_OBSTACULO_CRITICO", "0.7"))
 MIN_PUNTOS = int(os.environ.get("SABUESO_OBSTACULO_MIN_PUNTOS", "8"))  # evita alertas por ruido
 FRENTE_M = float(os.environ.get("SABUESO_OBSTACULO_FRENTE", "0.33"))  # del centro del cuerpo a la nariz
-ALTURA_CUERPO_M = 0.31  # el centro del cuerpo de pie está a esta altura del suelo (pose del Go2)
 
 
 def yaw_de(qx, qy, qz, qw):
@@ -20,12 +19,12 @@ def yaw_de(qx, qy, qz, qw):
 
 def a_cuerpo(xyz, posicion, yaw):
     """Pasa una nube en el marco odom a coordenadas del robot: x al frente, y a la izquierda,
-    z la altura sobre el suelo. `posicion` y `yaw` son la pose del cuerpo en odom."""
+    z la altura sobre el suelo (en odom, z = 0 es el suelo). `posicion` y `yaw` son la pose del cuerpo en odom."""
     d = xyz - np.asarray(posicion, dtype=np.float32)
     c, s = np.cos(yaw), np.sin(yaw)
     x = d[:, 0] * c + d[:, 1] * s
     y = -d[:, 0] * s + d[:, 1] * c
-    z = xyz[:, 2] - (posicion[2] - ALTURA_CUERPO_M)
+    z = xyz[:, 2]  # en odom el suelo está en z = 0, aunque el robot esté agachado
     return np.stack([x, y, z], axis=1)
 
 

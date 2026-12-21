@@ -118,8 +118,6 @@ RESUMEN_ZONA = """
     COUNT(DISTINCT CASE WHEN c.foto IS NULL THEN c.id END) AS sin_foto,
     COUNT(DISTINCT CASE WHEN d.clase = 'tomate_verde' THEN {h} END) AS verdes,
     COUNT(DISTINCT CASE WHEN d.clase = 'tomate_maduro' THEN {h} END) AS maduros,
-    COUNT(DISTINCT CASE WHEN cl.grupo = 'maleza' THEN {h} END) AS maleza,
-    COUNT(DISTINCT CASE WHEN cl.grupo = 'follaje' THEN {h} END) AS follaje,
     MAX(c.fecha) AS ultima_captura
 """.format(h=HALLAZGO)
 
@@ -130,11 +128,7 @@ def estado_zona(resumen):
         return "sin_datos"
     if resumen["pendientes"]:
         return "pendiente"
-    if resumen["maleza"]:
-        return "revisar_maleza"
-    if resumen["follaje"]:
-        return "revisar_follaje"
-    return "sin_alertas"
+    return "observada"
 
 
 def _numero(valor):
@@ -336,9 +330,6 @@ class Almacenamiento:
                 "(SELECT COUNT(*) FROM capturas c WHERE c.recorrido_id = r.id) AS capturas, "
                 "(SELECT COUNT(DISTINCT c.zona_id) FROM capturas c WHERE c.recorrido_id = r.id) AS zonas, "
                 "(SELECT COUNT(*) FROM capturas c WHERE c.recorrido_id = r.id AND c.zona_id IS NULL) AS sin_zona, "
-                "(SELECT COUNT(*) FROM detecciones d JOIN capturas c ON c.id = d.captura_id "
-                " JOIN clases cl ON cl.codigo = d.clase "
-                " WHERE c.recorrido_id = r.id AND cl.grupo IN ('maleza', 'follaje')) AS alertas, "
                 "(SELECT COUNT(DISTINCT %s) FROM detecciones d JOIN capturas c ON c.id = d.captura_id "
                 " WHERE c.recorrido_id = r.id AND d.clase = 'tomate_verde') AS verdes, "
                 "(SELECT COUNT(DISTINCT %s) FROM detecciones d JOIN capturas c ON c.id = d.captura_id "
@@ -346,21 +337,7 @@ class Almacenamiento:
                 "FROM recorridos r LEFT JOIN modelos m ON m.id = r.modelo_id "
                 "ORDER BY r.inicio DESC LIMIT ?" % (HALLAZGO, HALLAZGO), (limite,)
             ).fetchall()
-            por_zona = db.execute(
-                "SELECT c.recorrido_id, %s FROM capturas c "
-                "LEFT JOIN detecciones d ON d.captura_id = c.id "
-                "LEFT JOIN clases cl ON cl.codigo = d.clase "
-                "WHERE c.zona_id IS NOT NULL GROUP BY c.recorrido_id, c.zona_id" % RESUMEN_ZONA
-            ).fetchall()
-        # Con estado_zona, para que cada zona cuente igual que en el mapa de ese recorrido.
-        estados = Counter((f["recorrido_id"], estado_zona(f)) for f in por_zona)
-        recorridos = []
-        for f in filas:
-            r = dict(f)
-            r["zonas_maleza"] = estados[(r["id"], "revisar_maleza")]
-            r["zonas_follaje"] = estados[(r["id"], "revisar_follaje")]
-            recorridos.append(r)
-        return recorridos
+        return [dict(f) for f in filas]
 
     def recorrido(self, recorrido_id):
         with self._conectar() as db:
@@ -411,14 +388,11 @@ class Almacenamiento:
                 "COUNT(DISTINCT CASE WHEN d.clase = 'tomate_maduro' THEN %s END) AS maduros "
                 "FROM detecciones d JOIN capturas c ON c.id = d.captura_id "
                 "JOIN recorridos r ON r.id = c.recorrido_id GROUP BY dia" % (HALLAZGO, HALLAZGO))}
-        estados = Counter((f["dia"], estado_zona(f)) for f in por_zona)
         zonas = Counter(f["dia"] for f in por_zona)
         resultado = []
         for f in filas:
             d = dict(f)
             d["zonas"] = zonas[d["dia"]]
-            d["zonas_maleza"] = estados[(d["dia"], "revisar_maleza")]
-            d["zonas_follaje"] = estados[(d["dia"], "revisar_follaje")]
             d["verdes"] = frutos[d["dia"]]["verdes"] if d["dia"] in frutos else 0
             d["maduros"] = frutos[d["dia"]]["maduros"] if d["dia"] in frutos else 0
             resultado.append(d)

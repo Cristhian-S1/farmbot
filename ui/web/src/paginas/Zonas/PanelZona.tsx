@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { api, urlExportarZona } from '../../api/cliente'
-import type { Captura, Estructura, Ficha } from '../../api/tipos'
+import type { Captura, Ficha } from '../../api/tipos'
 import { Aviso, Vacio } from '../../componentes/Aviso'
 import FotoDetecciones from '../../componentes/FotoDetecciones'
 import Insignia from '../../componentes/Insignia'
 import { useConsulta } from '../../hooks/useConsulta'
 import { ESTADOS_RECORRIDO, ESTADOS_ZONA } from '../../utilidades/estados'
 import { formatoFecha, formatoHora, nombreZona, plural } from '../../utilidades/formato'
-import { grupoEvaluado, valorGrupo } from '../../utilidades/modelo'
 import { nombreDia } from '../../utilidades/seleccion'
 import HistorialZona from './HistorialZona'
 import './PanelZona.css'
@@ -18,7 +17,6 @@ const MINIATURAS = 8
 interface Props {
   zona: number
   recorrido: string | null
-  estructura: Estructura | null
   onElegirRecorrido: (recorrido: string) => void
 }
 
@@ -39,7 +37,7 @@ function alcance(f: Ficha): string {
 }
 
 /** Ficha de una zona: foto con detecciones, conteos y acceso al historial. */
-export default function PanelZona({ zona, recorrido, estructura, onElegirRecorrido }: Props) {
+export default function PanelZona({ zona, recorrido, onElegirRecorrido }: Props) {
   const ficha = useConsulta(() => api.ficha(zona, recorrido), [zona, recorrido], INTERVALO_MS)
   const [elegida, setElegida] = useState<string | null>(null)
   const [verHistorial, setVerHistorial] = useState(false)
@@ -60,8 +58,6 @@ export default function PanelZona({ zona, recorrido, estructura, onElegirRecorri
   const captura =
     f.capturas.find((c) => c.id === elegida) ?? f.capturas.find((c) => c.detecciones.length) ?? f.capturas[0]
   const r = f.resumen
-  const malezaEvaluada = grupoEvaluado(estructura, 'maleza')
-  const follajeEvaluada = grupoEvaluado(estructura, 'follaje')
 
   return (
     <>
@@ -120,8 +116,6 @@ export default function PanelZona({ zona, recorrido, estructura, onElegirRecorri
             <div className="sb-dl-row"><dt>Última captura</dt><dd>{r.ultima_captura ? formatoHora(r.ultima_captura) : '–'}</dd></div>
             <div className="sb-dl-row"><dt>Frutos verdes</dt><dd>{r.verdes}</dd></div>
             <div className="sb-dl-row"><dt>Frutos maduros</dt><dd>{r.maduros}</dd></div>
-            <div className="sb-dl-row"><dt>Maleza</dt><dd>{valorGrupo(r.maleza, malezaEvaluada)}</dd></div>
-            <div className="sb-dl-row"><dt>Signos en el follaje</dt><dd>{valorGrupo(r.follaje, follajeEvaluada)}</dd></div>
             <div className="sb-dl-row"><dt>Capturas</dt><dd>{r.capturas}{r.pendientes ? ` (${r.pendientes} pendientes)` : ''}</dd></div>
             <div className="sb-dl-row">
               <dt>Modelo</dt>

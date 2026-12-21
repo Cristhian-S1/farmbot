@@ -62,7 +62,7 @@ python scripts/demo_offline.py
 # abrir http://127.0.0.1:5000
 ```
 
-El script carga un escenario reproducible en `datos/demo_web` (no toca `ui/datos`), levanta la API y una cámara simulada con `python -m transmision --imagen ...`. En la sección **Recorrido**, "Iniciar recorrido" graba 30 s desde la imagen fija con el detector real; se puede cambiar la zona activa sin reiniciar. El escenario incluye por defecto alertas sintéticas de maleza/follaje y una captura pendiente para mostrar todos los estados del mapa; use `python scripts/cargar_demo.py --sin-alertas` si solo quiere frutos. La web avisa que el modelo actual solo evalúa frutos.
+El script carga un escenario reproducible en `datos/demo_web` (no toca `ui/datos`), levanta la API y una cámara simulada con `python -m transmision --imagen ...`. En la sección **Recorrido**, "Iniciar recorrido" graba 30 s desde la imagen fija con el detector real; se puede cambiar la zona activa sin reiniciar. El escenario solo tiene frutos y una captura pendiente, para mostrar todos los estados del mapa.
 
 Opciones útiles: `--sin-video` (solo web), `--sin-modelo` (cajas sintéticas al cargar la semilla), `--abrir` (abre el navegador). `--camara-puerto` solo debe cambiarse si se recompila la web con `VITE_CAMARA_URL` acorde.
 

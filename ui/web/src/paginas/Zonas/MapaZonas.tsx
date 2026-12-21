@@ -81,11 +81,6 @@ export default function MapaZonas({ zonas, seleccionada, onElegir }: Props) {
                 {estado.corto ?? estado.texto}
               </text>
             )}
-            {(z.estado === 'revisar_maleza' || z.estado === 'revisar_follaje') && (
-              <text className="cell-count" x={cx + anchoCelda - 12} y={cy + 26} textAnchor="end">
-                {z.estado === 'revisar_maleza' ? z.maleza : z.follaje}
-              </text>
-            )}
             <title>{`H${z.hilera}–Z${z.numero} · ${estado.texto}`}</title>
           </g>
         )

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Recorrido } from '../../api/tipos'
-import { ESTADOS_RECORRIDO, ESTADOS_ZONA } from '../../utilidades/estados'
+import { ESTADOS_RECORRIDO } from '../../utilidades/estados'
 import { formatoDia, formatoFechaHora, formatoHoraCorta, plural } from '../../utilidades/formato'
 import './GraficoRecorridos.css'
 
@@ -9,12 +9,15 @@ const TOPE_MINIMO = 4
 
 /** Marcas enteras y redondas del eje, desde 0 hasta un tope que contiene al máximo. */
 function marcasEje(maximo: number): number[] {
-  const paso = maximo <= TOPE_MINIMO ? 1 : maximo <= 10 ? 2 : maximo <= 25 ? 5 : 10
+  // Un paso de 1, 2 o 5 por una potencia de 10, para que el eje tenga unas cinco marcas.
+  const bruto = Math.max(1, maximo / 5)
+  const potencia = 10 ** Math.floor(Math.log10(bruto))
+  const paso = [1, 2, 5, 10].find((m) => m * potencia >= bruto)! * potencia
   const tope = Math.max(TOPE_MINIMO, Math.ceil(maximo / paso) * paso)
   return Array.from({ length: tope / paso + 1 }, (_, i) => i * paso)
 }
 
-const altoBarra = (zonas: number, tope: number) => ({ height: `calc(var(--sb-chart-alto) * ${zonas / tope})` })
+const altoBarra = (frutos: number, tope: number) => ({ height: `calc(var(--sb-chart-alto) * ${frutos / tope})` })
 
 interface Props {
   /** Del más reciente al más antiguo, como los entrega la API. */
@@ -22,10 +25,10 @@ interface Props {
   totalZonas: number | null
 }
 
-/** Columnas apiladas con las zonas por revisar de cada recorrido, del más antiguo al más reciente. */
+/** Columnas apiladas con los frutos verdes y maduros de cada recorrido, del más antiguo al más reciente. */
 export default function GraficoRecorridos({ recorridos, totalZonas }: Props) {
   const ultimos = recorridos.slice(0, MAX_RECORRIDOS).reverse()
-  const marcas = marcasEje(Math.max(...ultimos.map((r) => r.zonas_maleza + r.zonas_follaje)))
+  const marcas = marcasEje(Math.max(...ultimos.map((r) => r.verdes + r.maduros)))
   const tope = marcas[marcas.length - 1]
   const posicion = (marca: number) => ({ bottom: `${(marca / tope) * 100}%` })
 
@@ -36,12 +39,12 @@ export default function GraficoRecorridos({ recorridos, totalZonas }: Props) {
     if (el) el.scrollLeft = el.scrollWidth
   }, [ultimos.length])
 
-  if (!ultimos.some((r) => r.zonas_maleza + r.zonas_follaje > 0)) {
+  if (!ultimos.some((r) => r.verdes + r.maduros > 0)) {
     return (
       <div className="sb-vacio">
-        <strong>Sin zonas por revisar en estos recorridos</strong>
+        <strong>Sin frutos contados en estos recorridos</strong>
         <p>
-          Pocas zonas por revisar no significa sin problemas si el recorrido no observó todas las zonas.
+          Un recorrido que observó pocas zonas cuenta pocos frutos.
         </p>
       </div>
     )
@@ -55,14 +58,14 @@ export default function GraficoRecorridos({ recorridos, totalZonas }: Props) {
         ))}
       </div>
       <div className="sb-chart-desplazable" ref={desplazable}>
-        <div className="sb-chart-columnas" role="group" aria-label="Zonas por revisar en cada recorrido">
+        <div className="sb-chart-columnas" role="group" aria-label="Frutos contados en cada recorrido">
           <div className="sb-chart-rejilla" aria-hidden="true">
             {marcas.map((m) => (
               <i key={m} className={m === 0 ? 'base' : undefined} style={posicion(m)} />
             ))}
           </div>
           {ultimos.map((r, i) => {
-            const total = r.zonas_maleza + r.zonas_follaje
+            const total = r.verdes + r.maduros
             const estado = ESTADOS_RECORRIDO[r.estado]
             const observadas = totalZonas == null ? `${r.zonas}` : `${r.zonas} de ${totalZonas}`
             return (
@@ -71,12 +74,12 @@ export default function GraficoRecorridos({ recorridos, totalZonas }: Props) {
                 className="sb-chart-col"
                 role="img"
                 tabIndex={0}
-                aria-label={`Recorrido del ${formatoFechaHora(r.inicio)}, ${estado.texto.toLowerCase()}: ${plural(total, 'zona')} por revisar, ${r.zonas_follaje} por follaje y ${r.zonas_maleza} por maleza. ${observadas} zonas observadas.`}
+                aria-label={`Recorrido del ${formatoFechaHora(r.inicio)}, ${estado.texto.toLowerCase()}: ${plural(total, 'fruto')}, ${r.verdes} verdes y ${r.maduros} maduros. ${observadas} zonas observadas.`}
               >
                 <div className="sb-chart-area">
                   <span className="sb-chart-total">{total}</span>
-                  {r.zonas_follaje > 0 && <span className="sb-chart-seg sb-chart-seg--danger" style={altoBarra(r.zonas_follaje, tope)} />}
-                  {r.zonas_maleza > 0 && <span className="sb-chart-seg sb-chart-seg--warn" style={altoBarra(r.zonas_maleza, tope)} />}
+                  {r.maduros > 0 && <span className="sb-chart-seg sb-chart-seg--danger" style={altoBarra(r.maduros, tope)} />}
+                  {r.verdes > 0 && <span className="sb-chart-seg sb-chart-seg--ok" style={altoBarra(r.verdes, tope)} />}
                 </div>
                 <div className="sb-chart-x">
                   <strong>{formatoDia(r.inicio)}</strong>
@@ -87,8 +90,8 @@ export default function GraficoRecorridos({ recorridos, totalZonas }: Props) {
                   <p className="sb-chart-tip-titulo">{formatoFechaHora(r.inicio)}</p>
                   <p className="sb-caption">{estado.texto}</p>
                   <dl>
-                    <div><dt><i className="sb-swatch sb-swatch--barra-danger" />{ESTADOS_ZONA.revisar_follaje.texto}</dt><dd>{r.zonas_follaje}</dd></div>
-                    <div><dt><i className="sb-swatch sb-swatch--barra-warn" />{ESTADOS_ZONA.revisar_maleza.texto}</dt><dd>{r.zonas_maleza}</dd></div>
+                    <div><dt><i className="sb-swatch sb-swatch--barra-danger" />Frutos maduros</dt><dd>{r.maduros}</dd></div>
+                    <div><dt><i className="sb-swatch sb-swatch--barra-ok" />Frutos verdes</dt><dd>{r.verdes}</dd></div>
                     <div><dt>Zonas observadas</dt><dd>{observadas}</dd></div>
                   </dl>
                 </div>
@@ -105,8 +108,8 @@ export default function GraficoRecorridos({ recorridos, totalZonas }: Props) {
 export function LeyendaGrafico() {
   return (
     <div className="sb-legend">
-      <span className="sb-legend-item"><i className="sb-swatch sb-swatch--barra-warn" />{ESTADOS_ZONA.revisar_maleza.texto}</span>
-      <span className="sb-legend-item"><i className="sb-swatch sb-swatch--barra-danger" />{ESTADOS_ZONA.revisar_follaje.texto}</span>
+      <span className="sb-legend-item"><i className="sb-swatch sb-swatch--barra-ok" />Frutos verdes</span>
+      <span className="sb-legend-item"><i className="sb-swatch sb-swatch--barra-danger" />Frutos maduros</span>
     </div>
   )
 }

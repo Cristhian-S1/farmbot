@@ -2,12 +2,11 @@ import type { Captura } from '../api/tipos'
 import { formatoHora, nombreZona, plural } from '../utilidades/formato'
 import Insignia from './Insignia'
 
-/** Lista breve de capturas: zona, hora y cuántos hallazgos trae cada una. */
+/** Lista breve de capturas: zona, hora y cuántos frutos trae cada una. */
 export default function ListaCapturas({ capturas }: { capturas: Captura[] }) {
   return (
     <ul className="sb-list">
       {capturas.map((c) => {
-        const alertas = c.detecciones.filter((d) => d.grupo === 'maleza' || d.grupo === 'follaje').length
         const frutos = c.detecciones.filter((d) => d.grupo === 'fruto').length
         return (
           <li key={c.id} className="sb-list-item">
@@ -20,10 +19,8 @@ export default function ListaCapturas({ capturas }: { capturas: Captura[] }) {
             </div>
             {c.analisis === 'pendiente' ? (
               <Insignia nivel="neutral" texto="Pendiente" />
-            ) : alertas > 0 ? (
-              <Insignia nivel="warn" texto={plural(alertas, 'hallazgo')} />
             ) : (
-              <Insignia nivel="ok" texto="Sin alertas" />
+              <Insignia nivel="ok" texto="Analizada" />
             )}
           </li>
         )

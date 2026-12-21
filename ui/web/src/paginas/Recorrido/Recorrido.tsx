@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { api } from '../../api/cliente'
 import type { EstadoCamara } from '../../api/tipos'
 import { Vacio } from '../../componentes/Aviso'
-import AvisoModelo from '../../componentes/AvisoModelo'
 import Encabezado from '../../componentes/Encabezado'
 import ListaCapturas from '../../componentes/ListaCapturas'
 import Tarjeta from '../../componentes/Tarjeta'
@@ -29,7 +28,6 @@ export default function Recorrido({ estructura, elegirRecorrido, recargarRecorri
   return (
     <main className="sb-main">
       <Encabezado titulo="Recorrido" sub={subtitulo(estructura)} />
-      <AvisoModelo estructura={estructura} />
       <div className="sb-row">
         <div className="sb-col">
           <EnVivo onEstado={setCamara} />

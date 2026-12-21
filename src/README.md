@@ -1,6 +1,6 @@
 # src
 
-Software del robot Unitree Go2 EDU que corre en el dock Jetson (192.168.123.18): durante un recorrido lee la cámara, detecta maleza, frutos y signos en el follaje, y envía cada captura a la web del cliente (`ui/`).
+Software del robot Unitree Go2 EDU que corre en el dock Jetson (192.168.123.18): durante un recorrido lee la cámara, detecta frutos verdes y maduros, y envía cada captura a la web del cliente (`ui/`).
 
 ## Estructura
 
@@ -87,7 +87,7 @@ Ajustes de seguimiento (variables de entorno, ver `src/config.py`):
 
 ## Pendiente
 
-- Modelo de detección: entrenado (`ml/modelos/`, mAP@.5 0,731 en test) y funcionando en el dock a 0,46 s por cuadro; falta medir su precisión con imágenes del Go2. Solo detecta `tomate_verde` y `tomate_maduro`; maleza queda pendiente de datos.
+- Modelo de detección: entrenado (`ml/modelos/`, mAP@.5 0,731 en test) y funcionando en el dock con la GPU del dock (unos 85 ms por cuadro); falta medir su precisión con imágenes del Go2. Solo detecta `tomate_verde` y `tomate_maduro`: el huerto no tiene maleza ni deterioro del follaje.
 - Movimiento del robot por las hileras, solo a través de un módulo de seguridad.
 - Hilera y zona según la posición del robot.
 - Evitar registrar varias veces el mismo hallazgo en cuadros seguidos.
