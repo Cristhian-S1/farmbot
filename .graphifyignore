@@ -21,8 +21,5 @@ documentacion/fases/diagramas/
 
 # Fuera del alcance indicado para el grafo
 robot/
-.agents/
-.beads/
 .opencode/
-.codex/
 .github/

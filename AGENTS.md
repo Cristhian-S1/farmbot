@@ -5,21 +5,24 @@
 This repository documents **Sabueso**, a Proyecto IV system for monitoring tomato crops. It is maintained by a single team (Unitree Go2 ground robot).
 
 - `documentacion/`: project context. `planeacion/` holds course instructions and semester planning; `fases/` holds requirements, stage reports and assessment rubrics (see `fase1_informe_1.md` for the current stage scope); `fases/diagramas/` holds standalone HTML diagrams with SVG assets in `svg/`; `guias/` holds operator guides (VirtualBox, network and OVA export).
-- `src/`: robot software (camera, detection, route, registration and live streaming).
+- `src/`: robot software (camera, detection, tracking, route, front-obstacle alert, registration and live streaming).
+- `ml/`: model training and evaluation; the delivered model is versioned in `ml/modelos/`.
+- `tests/`: hardware-free tests for robot code, tracker, detector, demo and ML pipeline.
 - `ui/`: user interface: Flask API in `ui/api/` and React/Vite web in `ui/web/`.
 - `scripts/red/`: VM/PC ↔ robot network setup (static IP, NAT, dock internet and verification).
-- `.beads/`: issue-tracking data; `.agents/skills/beads/`: local workflow instructions.
 
 ## Build, Test, and Development Commands
 
-CI (`.github/workflows/ci.yml`) checks whitespace, runs `shellcheck` on `scripts/red/*.sh`, compiles `src/` and `ui/api/`, runs the API tests on Python 3.8, and lints and builds the web. The hardware-free tests in `tests/` run locally with `python -m pytest tests`.
+CI (`.github/workflows/ci.yml`) checks whitespace, runs `shellcheck` on `scripts/red/*.sh`, compiles `src/` and `ui/api/`, runs the API tests (Python 3.8, Linux and Windows), the `tests/` suite (3.8, plus `tests/test_ml.py` on 3.11 with PyTorch), and lints and builds the web.
+
+- `python -m pytest tests --ignore=tests/test_ml.py`: hardware-free tests; drop the `--ignore` only where PyTorch is installed.
+- `cd ui/api && python -m unittest -v`: API tests.
 
 - `shellcheck scripts/red/*.sh`: lint the network scripts.
 - `python3 -m compileall -q src ui/api`: check Python syntax without hardware.
 - `cd ui/web && npm ci && npm run build`: build the web interface (Node 20 or newer).
 - `python3 -m http.server 8000 --bind 127.0.0.1`: optional preview server from the repository root. Open `http://127.0.0.1:8000/documentacion/fases/diagramas/contexto.html` to review a diagram.
 - `git diff --check`: check unstaged changes for whitespace errors.
-- `bd prime`: load the repository's Beads workflow guidance.
 
 ## Coding Style & Naming Conventions
 
@@ -29,17 +32,17 @@ Follow surrounding HTML/CSS indentation, generally two spaces. Reuse existing co
 
 ## Testing Guidelines
 
-Validation of documentation is manual. Preview changed Markdown and HTML, verify links and image paths, and inspect SVG labels for clipping or overlap. Check report content against `documentacion/fases/rubrica_de_etapas_informes.md`. The network scripts are checked with `shellcheck`; `src/` and `ui/api/` are compiled in CI, and the API tests run there. The hardware-free tests in `tests/` run locally, not in CI, and the web has no automated tests. Treat proposed software acceptance metrics as requirements, not executed tests.
+Validation of documentation is manual. Preview changed Markdown and HTML, verify links and image paths, and inspect SVG labels for clipping or overlap. Check report content against `documentacion/fases/rubrica_de_etapas_informes.md`. For code, run the matching commands above; the web has lint and build but no automated tests. Treat proposed software acceptance metrics as requirements, not executed tests.
 
 ## Commit & Pull Request Guidelines
 
-Recommended messages are short and imperative, for example `docs: clarify stage 1 requirements`. Keep changes focused and within one folder when possible. PR descriptions should state the purpose, affected folders, validation performed, and related Beads issue; include screenshots for visual changes.
+Recommended messages are short and imperative, for example `docs: clarify stage 1 requirements`. Keep changes focused and within one folder when possible. PR descriptions should state the purpose, affected folders, validation performed, and related task; include screenshots for visual changes.
 
 ## Agent-Specific Instructions
 
 graphify is the only code index, for code and semantic questions; do not use codegraph. Query `graphify-out/` with `graphify query "<question>"`. Semantic extraction uses an opencode model such as GLM 5.3. The index is local and ignored by Git.
 
-Use Beads for task tracking and persistent memory; consult `.agents/skills/beads/SKILL.md`. Do not commit, push, or synchronize remote data without authorization.
+Use claude-mem for task tracking (`work_state_write`) and persistent memory. Do not commit, push, or synchronize remote data without authorization.
 
 ## graphify
 

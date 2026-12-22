@@ -70,6 +70,3 @@ Opciones útiles: `--sin-video` (solo web), `--sin-modelo` (cajas sintéticas al
 
 Todo movimiento de un robot debe pasar por un único módulo de seguridad, y las pruebas con movimiento requieren a un operador presente con el control remoto físico. No suba contraseñas ni llaves al repositorio.
 
-## Seguimiento
-
-Las tareas del plan están en Beads (`bd ready`, `bd list`), con el prefijo `sabueso`.

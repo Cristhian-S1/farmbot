@@ -55,7 +55,7 @@ Con la implementación cambiaron varias afirmaciones del informe de la Parte 2; 
 | Zona e hilera | Una zona agrupa varias hileras | Cada hilera se divide en zonas numeradas (`zonas.hilera_id`), que es lo que el robot recorre. La equivalencia con las zonas de Centinela debe acordarse con ese equipo. |
 | Modelo de datos | Seis entidades propuestas | Nueve tablas implementadas (tabla 4): se agregaron sector, clases y modelos. |
 | Medición de RFN4 | 0,04 ms: llamada directa a la función, 40.000 capturas en memoria | 4,0 ms de mediana: petición HTTP completa a la API, 200.000 capturas en disco (4.6). La diferencia viene del cambio de método y no indica una regresión. |
-| Integración continua | «No ejecuta pytest ni compila la web» | Era incorrecto: desde el 4 de noviembre (commit febf51a) la CI ejecuta las pruebas de la API y el build de la web. Las pruebas de `tests/` siguen fuera de la CI. |
+| Integración continua | «No ejecuta pytest ni compila la web» | Era incorrecto: desde el 4 de noviembre (commit febf51a) la CI ejecuta las pruebas de la API y el build de la web. La CI ejecuta hoy también las pruebas de `tests/` (4.2). |
 
 # III. SISTEMA IMPLEMENTADO
 
@@ -175,7 +175,7 @@ Las pruebas se organizaron en cinco niveles: pruebas automatizadas sin hardware,
 | --- | --- |
 | PC de desarrollo con RTX 5070 Laptop (8 GB), WSL2 | Entrenamiento y evaluación del detector (torch 2.15, torchvision 0.29, onnxruntime 1.32) |
 | PC de desarrollo, Windows 11 y WSL2 Ubuntu, Python 3.12 | Pruebas automatizadas, conteo, integración y tiempos de la API |
-| GitHub Actions, Ubuntu, Python 3.8 y Node 20 | Integración continua: espacios en blanco, shellcheck, compilación, pruebas de la API, lint y build de la web |
+| GitHub Actions, Ubuntu y Windows, Python 3.8 y 3.11, y Node 20 | Integración continua: espacios en blanco, shellcheck, compilación, pruebas de la API y de `tests/`, lint y build de la web |
 | Dock Jetson Orin del Go2, JetPack 5.1.1, Python 3.8, onnxruntime 1.18.1 en CPU | Latencia de inferencia y conexión de red |
 
 ## 4.2. Pruebas automatizadas
