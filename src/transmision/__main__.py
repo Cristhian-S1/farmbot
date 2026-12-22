@@ -161,6 +161,7 @@ class Seguimiento:
                 "backend": config.BACKEND_DETECCION,
                 "proveedores": getattr(self._detector, "proveedores", []),
                 "error_detector": self._error_detector,
+                "cargando": self._detector is None and not self._error_detector,
                 "analisis_fps": round(self._fps, 1),
                 "a_la_vista": len(self._seguidos),
                 "total": r.total if r else 0,

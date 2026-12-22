@@ -47,3 +47,12 @@ def nivel(distancia):
     if distancia <= CRITICO_M:
         return "critico"
     return "aviso" if distancia <= AVISO_M else "libre"
+
+
+def mas_cercana(lecturas, ahora, distancia, ventana_s):
+    """Guarda la lectura en `lecturas` (deque) y devuelve la menor de los últimos `ventana_s` segundos."""
+    if distancia is not None:
+        lecturas.append((ahora, distancia))
+    while lecturas and ahora - lecturas[0][0] > ventana_s:
+        lecturas.popleft()
+    return min((d for _, d in lecturas), default=None)

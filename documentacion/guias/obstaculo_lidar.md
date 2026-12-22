@@ -1,6 +1,6 @@
 # Alerta de obstáculo con el LiDAR
 
-El servicio `python -m obstaculo` (`src/obstaculo/`) lee la nube de puntos del LiDAR del Go2 y la pose del robot por DDS. Escribe `ui/datos/obstaculo.json` con el nivel (`libre`, `aviso` o `critico`) y la distancia al obstáculo de la franja frontal. La API lo entrega en `GET /api/obstaculo` y la web muestra un aviso fijo arriba. El aviso no frena al robot: el operario sigue conduciendo con el control remoto.
+El servicio `python -m obstaculo` (`src/obstaculo/`) lee la nube de puntos del LiDAR del Go2 y la pose del robot por DDS. Escribe `ui/datos/obstaculo.json` con el nivel (`libre`, `aviso` o `critico`) y la distancia al obstáculo de la franja frontal. La API lo entrega en `GET /api/obstaculo` y la web muestra un aviso fijo arriba en la sección «Recorrido». El aviso no frena al robot: el operario sigue conduciendo con el control remoto.
 
 ## Entorno en el dock (una vez)
 
@@ -34,7 +34,7 @@ Tópicos `rt/utlidar/cloud_deskewed` (nube en el marco odom, unos 15 Hz) y `rt/u
 | `SABUESO_OBSTACULO_MIN_PUNTOS` | 8 | Mínimo de puntos para no alertar por ruido |
 | `SABUESO_OBSTACULO_FRENTE` | 0,33 m | Del centro del cuerpo a la nariz |
 
-La distancia es el percentil 10 de las distancias de los puntos de la franja. La alerta se mantiene 1 s. La API marca `sin_datos` si el archivo tiene más de 2 s.
+La distancia es el percentil 10 de las distancias de los puntos de la franja. Se informa la lectura más cercana de los últimos 2 s, porque el LiDAR alterna entre distancias con el robot quieto. La API marca `sin_datos` si el archivo tiene más de 2 s.
 
 ## Pruebas
 

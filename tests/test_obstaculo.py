@@ -50,3 +50,13 @@ def test_agachado_el_suelo_sigue_en_cero():
     # Con el cuerpo a 5 cm del suelo, un punto del piso (z = 0) no es un obstáculo.
     suelo = np.array([(1.5, 0.0, 0.0)] * 20, dtype=np.float32)
     assert distancia_frontal(a_cuerpo(suelo, (0.0, 0.0, 0.054), 0.0)) is None
+
+
+def test_mas_cercana_no_oscila_y_expira():
+    from collections import deque
+    from obstaculo.lidar import mas_cercana
+    lecturas = deque()
+    assert mas_cercana(lecturas, 0.0, 0.55, 2.0) == 0.55
+    assert mas_cercana(lecturas, 0.5, 0.76, 2.0) == 0.55
+    assert mas_cercana(lecturas, 2.2, None, 2.0) == 0.76
+    assert mas_cercana(lecturas, 3.0, None, 2.0) is None

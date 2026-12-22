@@ -135,6 +135,7 @@ export interface EstadoSeguimiento {
   backend?: string
   proveedores?: string[]
   error_detector?: boolean
+  cargando?: boolean
   analisis_fps: number
   a_la_vista: number
   total: number

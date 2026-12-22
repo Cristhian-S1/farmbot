@@ -125,10 +125,12 @@ export default function EnVivo({ onEstado }: Props) {
             )}
             {conSeguimiento && s && (
               <>
-                {!s.modelo ? (
-                  <span className="sb-muted">El dock no tiene modelo: no se detecta nada.</span>
-                ) : s.error_detector ? (
+                {s.error_detector ? (
                   <span className="sb-muted">El detector falló; revisa la salida del recorrido.</span>
+                ) : s.cargando ? (
+                  <span className="sb-muted">Cargando el detector…</span>
+                ) : !s.modelo ? (
+                  <span className="sb-muted">El dock no tiene modelo: no se detecta nada.</span>
                 ) : (
                   <dl className="sb-envivo-conteo" aria-live="polite">
                     <div><dt>Contados</dt><dd>{s.total}</dd></div>

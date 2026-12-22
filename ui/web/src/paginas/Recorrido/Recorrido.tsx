@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../../api/cliente'
 import type { EstadoCamara } from '../../api/tipos'
 import { Vacio } from '../../componentes/Aviso'
+import AlertaObstaculo from '../../componentes/AlertaObstaculo'
 import Encabezado from '../../componentes/Encabezado'
 import ListaCapturas from '../../componentes/ListaCapturas'
 import Tarjeta from '../../componentes/Tarjeta'
@@ -27,6 +28,7 @@ export default function Recorrido({ estructura, elegirRecorrido, recargarRecorri
 
   return (
     <main className="sb-main">
+      <AlertaObstaculo />
       <Encabezado titulo="Recorrido" sub={subtitulo(estructura)} />
       <div className="sb-row">
         <div className="sb-col">
@@ -46,7 +48,7 @@ export default function Recorrido({ estructura, elegirRecorrido, recargarRecorri
               <div className="sb-dl-row"><dt>Cámara</dt><dd>{camara?.video ? `${camara.fps} FPS` : 'Sin señal'}</dd></div>
               <div className="sb-dl-row">
                 <dt>Detector</dt>
-                <dd>{!camara ? 'Sin datos de transmisión' : s?.error_detector ? 'Error' : s?.modelo ? 'Modelo cargado' : 'Sin modelo'}</dd>
+                <dd>{!camara ? 'Sin datos de transmisión' : s?.error_detector ? 'Error' : s?.cargando ? (s.activo ? 'Cargando…' : 'En espera') : s?.modelo ? 'Modelo cargado' : 'Sin modelo'}</dd>
               </div>
               <div className="sb-dl-row"><dt>Backend</dt><dd>{backend}</dd></div>
               <div className="sb-dl-row">

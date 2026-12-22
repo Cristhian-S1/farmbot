@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { api } from './api/cliente'
-import AlertaObstaculo from './componentes/AlertaObstaculo'
 import BarraLateral from './componentes/BarraLateral'
 import { useConsulta } from './hooks/useConsulta'
 import { useRuta } from './hooks/useRuta'
@@ -33,7 +32,6 @@ export default function App() {
 
   return (
     <div className="sb-frame">
-      <AlertaObstaculo />
       <BarraLateral actual={ruta.seccion} />
       {ruta.seccion === 'inicio' && <Inicio {...props} />}
       {ruta.seccion === 'zonas' && <Zonas {...props} zona={ruta.id} />}
